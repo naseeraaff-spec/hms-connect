@@ -4,485 +4,362 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HMS Connect — Hanfia Model School Hariwatnoo</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#1d4ed8">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1d4ed8" />
   <style>
-    :root {
-      --primary: #1d4ed8;
-      --primary-dark: #1e3a8a;
-      --bg: #f3f6fb;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #4b5563;
-      --border: #d1d5db;
-    }
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .wrap { max-width: 860px; margin: 18px auto 40px; padding: 0 14px; }
-    .hero {
-      position: relative;
-      border-radius: 16px;
-      overflow: hidden;
-      min-height: 230px;
-      background: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.82) 100%), url('./welcome-bg.png') center 45% / cover no-repeat;
-      color: #fff;
-      padding: 24px 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      box-shadow: 0 10px 25px rgba(15,23,42,.18);
-      margin-bottom: 16px;
-    }
-    .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
-    .hero p { margin: 0; font-size: 14px; color: #e5e7eb; }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(0,0,0,.06);
-      border: 1px solid #e5e7eb;
-    }
-    .welcome-text {
-      font-size: 14.5px;
-      line-height: 1.6;
-      color: #1f2937;
-      white-space: pre-line;
-    }
-    .role-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
-    }
-    .role-btn {
-      padding: 14px;
-      border-radius: 12px;
-      border: 2px solid var(--primary);
-      background: #eff6ff;
-      color: var(--primary-dark);
-      font-weight: 700;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .role-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-    input, select, textarea, button {
-      width: 100%;
-      padding: 11px 12px;
-      margin-top: 8px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      box-sizing: border-box;
-      font-family: inherit;
-      font-size: 14px;
-    }
-    button.primary { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #374151; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button.ghost { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; font-weight: 600; cursor: pointer; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1 1 200px; }
-    .item {
-      border-left: 4px solid var(--primary);
-      padding: 12px 14px;
-      background: #f9fafb;
-      border-radius: 8px;
-      margin-top: 10px;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #dbeafe;
-      color: var(--primary-dark);
-      margin-left: 6px;
-    }
-    .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary-dark); font-weight: 600; }
-    .hidden { display: none; }
+    :root { --primary:#1d4ed8; --primary-dark:#1e3a8a; --bg:#f3f6fb; --card:#ffffff; --text:#111827; --muted:#6b7280; --border:#e5e7eb; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    header h1 { margin:0; font-size:18px; }
+    header small { opacity:.9; font-size:12px; }
+    .container { max-width:900px; margin:16px auto; padding:0 14px 40px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+    h2,h3 { margin:0 0 10px; font-size:16px; }
+    label { display:block; font-size:13px; color:var(--muted); margin:8px 0 4px; }
+    input,select,textarea,button { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); font-size:14px; }
+    textarea { min-height:84px; resize:vertical; }
+    button { background:var(--primary); color:#fff; border:none; font-weight:600; cursor:pointer; margin-top:10px; }
+    button.secondary { background:#374151; }
+    button.small { width:auto; padding:7px 12px; font-size:13px; margin-top:0; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width:640px) { .row { grid-template-columns:1fr; } }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; background:#eff6ff; color:var(--primary-dark); font-weight:600; }
+    .item { border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; background:#fafafa; }
+    .muted { color:var(--muted); font-size:13px; }
+    .status { font-size:13px; margin-top:8px; color:var(--primary-dark); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- GENERAL WELCOME SCREEN -->
-    <div id="welcomeScreen">
-      <div class="hero">
-        <h1>HMS Connect</h1>
-        <p>Hanfia Model School, Hariwatnoo — Official Student &amp; Parent Portal</p>
-      </div>
-
-      <div class="card">
-        <div class="welcome-text"><strong>Welcome to HMS Connect — Hanfia Model School, Hariwatnoo</strong>
-
-Dear Students &amp; Parents, Assalamu Alaikum.
-
-Welcome to HMS Connect — our official Student &amp; Parent Portal built to keep students organized and parents closely connected with their child’s daily progress. Through parent-assisted login, both students and parents can access the student’s profile (Class, Roll Number, and academic record) to check:
-
-• Daily Subject Diary &amp; Homework (so students never miss a task)
-• Attendance &amp; Absent Alerts
-• Marks, Test Scores &amp; Exam Results
-• Teacher Remarks, Growth &amp; Improvement Areas
-• Syllabus, Notices &amp; Holiday Updates
-
-<strong>For Students:</strong> Use this space to stay on top of your daily work and track your own growth.
-<strong>For Parents:</strong> Log in regularly to guide, encourage, and stay updated on your child’s journey.
-
-<strong>Principal, HMS, Hariwatnoo</strong></div>
-
-        <div class="role-grid">
-          <button class="role-btn" data-role="principal">Principal Login</button>
-          <button class="role-btn" data-role="teacher">Teacher Login</button>
-          <button class="role-btn" data-role="student">Student / Parent Login</button>
-        </div>
-      </div>
-
-      <div id="loginBox" class="card hidden">
-        <div class="row" style="align-items:center;">
-          <h3 id="loginTitle" style="margin:0;">Login</h3>
-          <div style="flex:0 0 110px;"><button id="backToWelcomeBtn" class="ghost" type="button">Back</button></div>
-        </div>
-        <input id="email" type="email" placeholder="Email Address" autocomplete="username" />
-        <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
-        <button id="loginBtn" class="primary" type="button">Sign In</button>
-        <p id="authMsg" class="msg"></p>
-      </div>
+  <header>
+    <div>
+      <h1>HMS Connect</h1>
+      <small>Hanfia Model School Hariwatnoo</small>
     </div>
+    <div id="authMeta" style="display:none; text-align:right;">
+      <span id="roleBadge" class="badge"></span>
+      <button id="logoutBtn" class="secondary small" type="button">Logout</button>
+    </div>
+  </header>
 
-    <!-- LOGGED-IN DASHBOARD -->
-    <div id="dashBox" class="hidden">
+  <main class="container">
+    <!-- Login Card -->
+    <section id="loginCard" class="card">
+      <h2>Login</h2>
+      <p class="muted">Principal, Teacher, aur Student / Parent login.</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" />
+      <label for="loginPass">Password</label>
+      <input id="loginPass" type="password" autocomplete="current-password" />
+      <button id="loginBtn" type="button">Sign In</button>
+      <p id="loginStatus" class="status"></p>
+    </section>
+
+    <!-- App Dashboard -->
+    <section id="appSection" style="display:none;">
       <div class="card">
-        <div class="row" style="align-items:center;">
+        <div id="profileSummary"></div>
+      </div>
+
+      <!-- Create User (Principal -> Teacher, Teacher -> Student) -->
+      <div id="createUserCard" class="card" style="display:none;">
+        <h2 id="createUserTitle">Create Account</h2>
+        <div class="row">
           <div>
-            <strong id="userInfo"></strong>
-            <div id="userMeta" style="font-size:13px; color:var(--muted); margin-top:4px;"></div>
+            <label>Full Name</label>
+            <input id="newName" placeholder="e.g. Yawar Manzoor" />
           </div>
-          <div style="flex:0 0 140px;"><button id="logoutBtn" class="secondary" type="button">Logout</button></div>
+          <div>
+            <label>Email</label>
+            <input id="newEmail" type="email" placeholder="student@hms.com" />
+          </div>
         </div>
+        <div class="row">
+          <div>
+            <label>Password (min 6 chars)</label>
+            <input id="newPass" type="password" />
+          </div>
+          <div id="newClassWrap">
+            <label>Class (e.g. 8th)</label>
+            <input id="newClass" placeholder="8th" />
+          </div>
+        </div>
+        <button id="createUserBtn" type="button">Create Account</button>
+        <p id="createUserStatus" class="status"></p>
       </div>
 
-      <!-- PRINCIPAL: CREATE TEACHER -->
-      <div id="createTeacherCard" class="card hidden">
-        <h3>Create Teacher Account (Principal Only)</h3>
-        <div class="row">
-          <input id="tName" placeholder="Teacher Full Name" />
-          <input id="tSubjectClass" placeholder="Subject / Class (e.g. Math, 5th)" />
-        </div>
-        <div class="row">
-          <input id="tEmail" type="email" placeholder="Teacher Email" />
-          <input id="tPassword" type="password" placeholder="Set Password (min 6 chars)" />
-        </div>
-        <button id="createTeacherBtn" class="primary" type="button">Create Teacher</button>
-        <p id="teacherMsg" class="msg"></p>
-      </div>
-
-      <!-- TEACHER: CREATE STUDENT -->
-      <div id="createStudentCard" class="card hidden">
-        <h3>Create Student / Parent Login (Teacher Only)</h3>
-        <div class="row">
-          <input id="sName" placeholder="Student Full Name" />
-          <input id="sClass" placeholder="Class (e.g. Nursery, 1st, 5th, 8th)" />
-          <input id="sRoll" placeholder="Roll Number" />
-        </div>
-        <div class="row">
-          <input id="sEmail" type="email" placeholder="Student / Parent Email" />
-          <input id="sPassword" type="password" placeholder="Set Password (min 6 chars)" />
-        </div>
-        <button id="createStudentBtn" class="primary" type="button">Create Student Login</button>
-        <p id="studentMsg" class="msg"></p>
-      </div>
-
-      <!-- PRINCIPAL & TEACHER: POST UPDATE -->
-      <div id="postCard" class="card hidden">
-        <h3>Post Update</h3>
-        <select id="collectionSelect">
-          <option value="Notices">Notices (Holiday / Circular)</option>
-          <option value="Syllabus">Syllabus</option>
-          <option value="daily_diary">Daily Diary</option>
-          <option value="marks">Marks</option>
+      <!-- Post Update (Principal & Teacher) -->
+      <div id="postCard" class="card" style="display:none;">
+        <h2>Post Update</h2>
+        <label for="postCollection">Category</label>
+        <select id="postCollection">
+          <option value="Notices">Notices (All School)</option>
+          <option value="daily_diary">Daily Diary (Class Locked)</option>
+          <option value="Syllabus">Syllabus (Class Locked)</option>
+          <option value="datesheet">Date Sheet (Class Locked)</option>
+          <option value="timetable">Time Table (Class Locked)</option>
+          <option value="student_records">Student Private Record (Marks / Improvement)</option>
         </select>
-        <input id="className" placeholder="Class (e.g. Nursery, 1st, 5th, 8th)" />
-        <input id="title" placeholder="Title / Subject / Student Name" />
-        <textarea id="details" rows="3" placeholder="Details / Homework / Marks summary"></textarea>
-        <label style="display:block; margin-top:8px; font-size:14px;">Optional PDF / Image (Cloudinary)</label>
-        <input id="fileInput" type="file" accept="image/*,application/pdf" />
-        <button id="publishBtn" class="primary" type="button">Publish Live</button>
-        <p id="postMsg" class="msg"></p>
+
+        <div id="postClassWrap">
+          <label for="postClass">Class (e.g. 8th)</label>
+          <input id="postClass" placeholder="8th" />
+        </div>
+
+        <div id="postStudentWrap" style="display:none;">
+          <label for="postStudentUid">Student UID (Firestore Auth UID)</label>
+          <input id="postStudentUid" placeholder="Paste student UID" />
+        </div>
+
+        <label for="postTitle">Title</label>
+        <input id="postTitle" placeholder="e.g. Prime Factorization / Winter Holidays" />
+
+        <label for="postBody">Details</label>
+        <textarea id="postBody" placeholder="Write update details..."></textarea>
+
+        <label for="postFile">Attach Photo / PDF (Optional — Cloudinary)</label>
+        <input id="postFile" type="file" accept="image/*,.pdf" />
+
+        <button id="publishBtn" type="button">Publish Live</button>
+        <p id="postStatus" class="status"></p>
       </div>
 
-      <!-- LIVE FEED -->
+      <!-- Live Updates -->
       <div class="card">
-        <div class="row" style="align-items:center;">
-          <h3 style="margin:0;">Live Updates</h3>
-          <select id="viewCollection" style="max-width:220px;">
-            <option value="Notices">Notices</option>
-            <option value="Syllabus">Syllabus</option>
-            <option value="daily_diary">Daily Diary</option>
-            <option value="marks">Marks</option>
-          </select>
-          <input id="filterClass" placeholder="Filter by class (optional)" style="max-width:200px;" />
+        <h2>Live Updates</h2>
+        <div class="row">
+          <div>
+            <label for="viewCollection">Section</label>
+            <select id="viewCollection">
+              <option value="Notices">Notices (All School)</option>
+              <option value="daily_diary">Daily Diary</option>
+              <option value="Syllabus">Syllabus</option>
+              <option value="datesheet">Date Sheet</option>
+              <option value="timetable">Time Table</option>
+            </select>
+          </div>
+          <div id="classFilterWrap">
+            <label for="classFilter">Filter by class</label>
+            <input id="classFilter" placeholder="e.g. 8th (leave blank for all)" />
+          </div>
         </div>
-        <div id="feedList"></div>
+        <button id="refreshBtn" class="secondary small" type="button" style="margin-top:10px;">Refresh</button>
+        <div id="updatesList"></div>
       </div>
-    </div>
-  </div>
+
+      <!-- Private Student Records -->
+      <div id="privateCard" class="card" style="display:none;">
+        <h2>My Private Records</h2>
+        <p class="muted">Sirf aapke account ke liye: Marks Card, Improvement Notes, Personal Messages.</p>
+        <div id="privateList"></div>
+      </div>
+    </section>
+  </main>
 
   <script type="module">
-    import { initializeApp, getApps, initializeApp as initSecondary } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    // Apne Firebase aur Cloudinary values yahan rakhein:
     const firebaseConfig = {
-      apiKey: "AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",
-      authDomain: "hms-connect.firebaseapp.com",
-      projectId: "hms-connect",
-      storageBucket: "hms-connect.firebasestorage.app",
-      messagingSenderId: "221056192863",
-      appId: "1:221056192863:web:595c01d8313975e73566ea"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
+    const CLOUDINARY_CLOUD_NAME = "YOUR_CLOUD_NAME";
+    const CLOUDINARY_UPLOAD_PRESET = "YOUR_UNSIGNED_PRESET";
 
-    const CLOUD_NAME = "dbfdguefj";
-    const UPLOAD_PRESET = "ml_default";
+    const CLASS_LOCKED = ["daily_diary", "Syllabus", "datesheet", "timetable"];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const secondaryApp = getApps().find(a => a.name === "Secondary") || initSecondary(firebaseConfig, "Secondary");
-    const secondaryAuth = getAuth(secondaryApp);
+    let currentUser = null;
+    let currentProfile = null;
 
-    let selectedLoginRole = "student";
-    let activeRole = "student";
-    let unsubscribeFeed = null;
-    let latestDocs = [];
+    const $ = (id) => document.getElementById(id);
 
-    const welcomeScreen = document.getElementById("welcomeScreen");
-    const loginBox = document.getElementById("loginBox");
-    const loginTitle = document.getElementById("loginTitle");
-    const dashBox = document.getElementById("dashBox");
-    const createTeacherCard = document.getElementById("createTeacherCard");
-    const createStudentCard = document.getElementById("createStudentCard");
-    const postCard = document.getElementById("postCard");
-    const feedList = document.getElementById("feedList");
-    const viewCollection = document.getElementById("viewCollection");
-    const filterClass = document.getElementById("filterClass");
-
-    document.querySelectorAll(".role-btn").forEach(btn => {
-      btn.onclick = () => {
-        selectedLoginRole = btn.dataset.role;
-        document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const labels = {
-          principal: "Principal Login",
-          teacher: "Teacher Login",
-          student: "Student / Parent Login"
-        };
-        loginTitle.textContent = labels[selectedLoginRole];
-        document.getElementById("authMsg").textContent = "";
-        loginBox.classList.remove("hidden");
-        loginBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      };
-    });
-
-    document.getElementById("backToWelcomeBtn").onclick = () => {
-      loginBox.classList.add("hidden");
-    };
-
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim().toLowerCase();
-      const password = document.getElementById("password").value;
-      const msg = document.getElementById("authMsg");
-      msg.textContent = "Signing in...";
-      try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        const snap = await getDoc(doc(db, "users", cred.user.uid));
-        const profileRole = snap.exists()
-          ? snap.data().role
-          : (email === "principal@hms.edu" ? "principal" : "student");
-
-        if (profileRole !== selectedLoginRole) {
-          await signOut(auth);
-          msg.textContent = `Yeh account "${profileRole.toUpperCase()}" ke liye hai. Kripya sahi login button chunein.`;
-          return;
-        }
-        activeRole = profileRole;
-      } catch (e) {
-        msg.textContent = e.message;
-      }
-    };
-
-    document.getElementById("logoutBtn").onclick = async () => {
-      await signOut(auth);
-      loginBox.classList.add("hidden");
-    };
-
-    async function createManagedUser(payload, msgEl) {
-      msgEl.textContent = "Creating account...";
-      try {
-        const cred = await createUserWithEmailAndPassword(secondaryAuth, payload.email, payload.password);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          name: payload.name,
-          email: payload.email,
-          role: payload.role,
-          className: payload.className || "",
-          subjectOrClass: payload.subjectOrClass || "",
-          rollNumber: payload.rollNumber || "",
-          createdBy: auth.currentUser.email,
-          createdAt: serverTimestamp()
-        });
-        await signOut(secondaryAuth);
-        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${payload.email}`;
-      } catch (e) {
-        msgEl.textContent = e.message;
-      }
+    function escapeHtml(s = "") {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    document.getElementById("createTeacherBtn").onclick = () => {
-      const name = document.getElementById("tName").value.trim();
-      const subjectOrClass = document.getElementById("tSubjectClass").value.trim();
-      const email = document.getElementById("tEmail").value.trim().toLowerCase();
-      const password = document.getElementById("tPassword").value;
-      const msg = document.getElementById("teacherMsg");
-      if (!name || !email || password.length < 6) {
-        msg.textContent = "Name, valid email aur kam se kam 6-character password daalein.";
-        return;
-      }
-      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg);
-    };
-
-    document.getElementById("createStudentBtn").onclick = () => {
-      const name = document.getElementById("sName").value.trim();
-      const className = document.getElementById("sClass").value.trim();
-      const rollNumber = document.getElementById("sRoll").value.trim();
-      const email = document.getElementById("sEmail").value.trim().toLowerCase();
-      const password = document.getElementById("sPassword").value;
-      const msg = document.getElementById("studentMsg");
-      if (!name || !className || !email || password.length < 6) {
-        msg.textContent = "Name, class, valid email aur kam se kam 6-character password daalein.";
-        return;
-      }
-      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg);
-    };
-
     async function uploadToCloudinary(file) {
+      if (!file || CLOUDINARY_CLOUD_NAME.startsWith("YOUR_")) return "";
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("upload_preset", UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
-        method: "POST",
-        body: fd
-      });
+      fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, { method: "POST", body: fd });
       const data = await res.json();
       return data.secure_url || "";
     }
 
-    document.getElementById("publishBtn").onclick = async () => {
-      const colName = document.getElementById("collectionSelect").value;
-      const className = document.getElementById("className").value.trim();
-      const title = document.getElementById("title").value.trim();
-      const details = document.getElementById("details").value.trim();
-      const file = document.getElementById("fileInput").files[0];
-      const msg = document.getElementById("postMsg");
+    $("postCollection").addEventListener("change", () => {
+      const val = $("postCollection").value;
+      $("postStudentWrap").style.display = val === "student_records" ? "block" : "none";
+      $("postClassWrap").style.display = val === "Notices" ? "none" : "block";
+    });
 
-      if (!title || !details) {
-        msg.textContent = "Title aur details zaroori hain.";
-        return;
-      }
-      msg.textContent = "Publishing...";
-      let fileUrl = "";
-      if (file) fileUrl = await uploadToCloudinary(file);
-
-      await addDoc(collection(db, colName), {
-        className,
-        title,
-        details,
-        fileUrl,
-        postedBy: auth.currentUser.email,
-        role: activeRole,
-        createdAt: serverTimestamp()
-      });
-
-      document.getElementById("title").value = "";
-      document.getElementById("details").value = "";
-      document.getElementById("fileInput").value = "";
-      msg.textContent = `${colName} mein live update ho gaya!`;
-    };
-
-    function renderFeed() {
-      const term = filterClass.value.trim().toLowerCase();
-      const rows = term
-        ? latestDocs.filter(d => (d.className || "").toLowerCase().includes(term))
-        : latestDocs;
-
-      feedList.innerHTML = "";
-      if (!rows.length) {
-        feedList.innerHTML = "<p>Abhi koi record nahi hai.</p>";
-        return;
-      }
-      rows.forEach((d) => {
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <strong>${d.title || "Update"}</strong>
-          ${d.className ? `<span class="badge">${d.className}</span>` : ""}
-          <p style="margin:6px 0;">${d.details || ""}</p>
-          ${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}
-        `;
-        feedList.appendChild(div);
-      });
-    }
-
-    function listenCollection(colName) {
-      if (unsubscribeFeed) unsubscribeFeed();
-      const q = query(collection(db, colName), orderBy("createdAt", "desc"));
-      unsubscribeFeed = onSnapshot(q, (snap) => {
-        latestDocs = snap.docs.map(docSnap => docSnap.data());
-        renderFeed();
-      });
-    }
-
-    viewCollection.onchange = () => listenCollection(viewCollection.value);
-    filterClass.oninput = renderFeed;
-
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const email = (user.email || "").toLowerCase();
-        const snap = await getDoc(doc(db, "users", user.uid));
-        activeRole = snap.exists()
-          ? snap.data().role
-          : (email === "principal@hms.edu" ? "principal" : "student");
-
-        const profile = snap.exists() ? snap.data() : {};
-        welcomeScreen.classList.add("hidden");
-        dashBox.classList.remove("hidden");
-
-        document.getElementById("userInfo").textContent = `${user.email} • Role: ${activeRole.toUpperCase()}`;
-        const metaParts = [];
-        if (profile.name) metaParts.push(profile.name);
-        if (profile.className) metaParts.push(`Class: ${profile.className}`);
-        if (profile.rollNumber) metaParts.push(`Roll: ${profile.rollNumber}`);
-        if (profile.subjectOrClass) metaParts.push(profile.subjectOrClass);
-        document.getElementById("userMeta").textContent = metaParts.join(" • ");
-
-        createTeacherCard.classList.toggle("hidden", activeRole !== "principal");
-        createStudentCard.classList.toggle("hidden", activeRole !== "teacher");
-        postCard.classList.toggle("hidden", !(activeRole === "principal" || activeRole === "teacher"));
-
-        listenCollection(viewCollection.value);
-      } else {
-        dashBox.classList.add("hidden");
-        welcomeScreen.classList.remove("hidden");
+    $("loginBtn").addEventListener("click", async () => {
+      $("loginStatus").textContent = "Signing in...";
+      try {
+        await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPass").value);
+        $("loginStatus").textContent = "";
+      } catch (e) {
+        $("loginStatus").textContent = e.message;
       }
     });
+
+    $("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (!user) {
+        $("loginCard").style.display = "block";
+        $("appSection").style.display = "none";
+        $("authMeta").style.display = "none";
+        return;
+      }
+
+      const snap = await getDoc(doc(db, "users", user.uid));
+      currentProfile = snap.exists() ? snap.data() : { role: "student", class: "" };
+      const role = (currentProfile.role || "student").toLowerCase();
+      const userClass = (currentProfile.class || "").trim();
+      const isStaff = role === "principal" || role === "teacher";
+
+      $("loginCard").style.display = "none";
+      $("appSection").style.display = "block";
+      $("authMeta").style.display = "block";
+      $("roleBadge").textContent = role.toUpperCase();
+      $("profileSummary").innerHTML = `<strong>${escapeHtml(currentProfile.name || user.email)}</strong> <span class="muted">(${escapeHtml(user.email)})</span>` + (userClass ? ` — Class: <strong>${escapeHtml(userClass)}</strong>` : "");
+
+      $("postCard").style.display = isStaff ? "block" : "none";
+      $("createUserCard").style.display = isStaff ? "block" : "none";
+      if (isStaff) {
+        const creatingStudent = role === "teacher";
+        $("createUserTitle").textContent = creatingStudent ? "Create Student / Parent Login" : "Create Teacher Login";
+        $("newClassWrap").style.display = creatingStudent ? "block" : "none";
+      }
+
+      if (!isStaff) {
+        // Student / Parent: strictly locked to own class & own UID
+        $("classFilterWrap").style.display = "none";
+        $("classFilter").value = userClass;
+        $("privateCard").style.display = "block";
+        await loadPrivateRecords(user.uid);
+      } else {
+        $("classFilterWrap").style.display = "block";
+        $("privateCard").style.display = "none";
+      }
+
+      await loadUpdates();
+    });
+
+    $("createUserBtn").addEventListener("click", async () => {
+      const role = (currentProfile?.role || "").toLowerCase();
+      const targetRole = role === "principal" ? "teacher" : "student";
+      const name = $("newName").value.trim();
+      const email = $("newEmail").value.trim();
+      const pass = $("newPass").value;
+      const cls = targetRole === "student" ? $("newClass").value.trim() : "";
+
+      if (!name || !email || pass.length < 6) {
+        $("createUserStatus").textContent = "Name, email, aur kam se kam 6-char password zaroori hai.";
+        return;
+      }
+
+      $("createUserStatus").textContent = "Note: Client SDK se naya Auth user banane par session switch ho sakta hai; best hai Firebase Auth/Admin se UID le kar users doc save karein.";
+      const uidHint = prompt("Auth UID paste karein (ya blank chhod kar email ID key rakhein):") || email.replace(/[^a-zA-Z0-9]/g, "_");
+      await setDoc(doc(db, "users", uidHint.trim()), {
+        name, email, role: targetRole, class: cls, createdBy: currentUser.uid, createdAt: serverTimestamp()
+      }, { merge: true });
+      $("createUserStatus").textContent = `${targetRole} profile saved in Firestore.`;
+    });
+
+    $("publishBtn").addEventListener("click", async () => {
+      const colName = $("postCollection").value;
+      const title = $("postTitle").value.trim();
+      const body = $("postBody").value.trim();
+      const cls = $("postClass").value.trim();
+      const studentUid = $("postStudentUid").value.trim();
+      const file = $("postFile").files[0];
+
+      if (!title || !body) {
+        $("postStatus").textContent = "Title aur details zaroori hain.";
+        return;
+      }
+
+      const payload = {
+        title,
+        details: body,
+        authorUid: currentUser.uid,
+        authorRole: currentProfile.role,
+        createdAt: serverTimestamp()
+      };
+
+      if (colName === "student_records") {
+        if (!studentUid) { $("postStatus").textContent = "Student UID zaroori hai."; return; }
+        payload.studentUid = studentUid;
+        if (cls) payload.class = cls;
+      } else if (CLASS_LOCKED.includes(colName)) {
+        if (!cls) { $("postStatus").textContent = "Class (e.g. 8th) zaroori hai."; return; }
+        payload.class = cls;
+      }
+
+      $("postStatus").textContent = "Publishing...";
+      const fileUrl = await uploadToCloudinary(file);
+      if (fileUrl) payload.fileUrl = fileUrl;
+
+      await addDoc(collection(db, colName), payload);
+      $("postStatus").textContent = "Published live!";
+      $("postTitle").value = "";
+      $("postBody").value = "";
+      $("postFile").value = "";
+      await loadUpdates();
+    });
+
+    async function loadUpdates() {
+      const colName = $("viewCollection").value;
+      const role = (currentProfile?.role || "student").toLowerCase();
+      const isStaff = role === "principal" || role === "teacher";
+      const userClass = (currentProfile?.class || "").trim();
+      const typedClass = $("classFilter").value.trim();
+
+      let qRef = collection(db, colName);
+      if (colName !== "Notices") {
+        if (!isStaff) {
+          qRef = query(qRef, where("class", "==", userClass || "__LOCKED__"));
+        } else if (typedClass) {
+          qRef = query(qRef, where("class", "==", typedClass));
+        }
+      }
+
+      const snap = await getDocs(qRef);
+      $("updatesList").innerHTML = snap.empty
+        ? '<p class="muted">Koi update nahi mila.</p>'
+        : snap.docs.map((d) => {
+            const x = d.data();
+            return `<div class="item"><strong>${escapeHtml(x.title || "")}</strong> ${x.class ? `<span class="badge">${escapeHtml(x.class)}</span>` : ""}<p>${escapeHtml(x.details || "")}</p>${x.fileUrl ? `<a href="${escapeHtml(x.fileUrl)}" target="_blank" rel="noopener">Attachment</a>` : ""}</div>`;
+          }).join("");
+    }
+
+    async function loadPrivateRecords(uid) {
+      const qRef = query(collection(db, "student_records"), where("studentUid", "==", uid));
+      const snap = await getDocs(qRef);
+      $("privateList").innerHTML = snap.empty
+        ? '<p class="muted">Abhi koi private record nahi hai.</p>'
+        : snap.docs.map((d) => {
+            const x = d.data();
+            return `<div class="item"><strong>${escapeHtml(x.title || "Record")}</strong><p>${escapeHtml(x.details || "")}</p>${x.fileUrl ? `<a href="${escapeHtml(x.fileUrl)}" target="_blank" rel="noopener">Attachment</a>` : ""}</div>`;
+          }).join("");
+    }
+
+    $("viewCollection").addEventListener("change", loadUpdates);
+    $("refreshBtn").addEventListener("click", loadUpdates);
   </script>
 </body>
 </html>
