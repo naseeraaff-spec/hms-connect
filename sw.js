@@ -1,11 +1,9 @@
-const CACHE_NAME = "hms-connect-v3";
+const CACHE_NAME = "hms-connect-v4";
 const ASSETS = [
-  "/hms-connect/",
-  "/hms-connect/index.html",
-  "/hms-connect/manifest.json",
-  "/hms-connect/welcome-bg.png",
-  "/hms-connect/icon-192.png",
-  "/hms-connect/icon-512.png"
+  "./manifest.json",
+  "./welcome-bg.png",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -25,17 +23,27 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
+    event.respondWith(
+      fetch(req).catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         return res;
-      })
-      .catch(() => caches.match(event.request))
+      });
+    })
   );
 });
