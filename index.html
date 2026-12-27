@@ -1,473 +1,63 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HMS Connect — Hanfia Model School Hariwatnoo</title>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <style>
-    :root {
-      --primary: #1d4ed8;
-      --primary-dark: #1e3a8a;
-      --bg: #f3f6fb;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #4b5563;
-      --border: #d1d5db;
-      --hero-bg: url('./welcome-bg.png');
-      --app-bg-img: none;
-    }
-    body.theme-emerald { --primary: #047857; --primary-dark: #064e3b; --bg: #ecfdf5; }
-    body.theme-teal { --primary: #0f766e; --primary-dark: #115e59; --bg: #f0fdfa; }
-    body.theme-gold { --primary: #b45309; --primary-dark: #78350f; --bg: #fffbeb; }
-    body.theme-dark {
-      --primary: #2563eb; --primary-dark: #1e40af; --bg: #0f172a;
-      --card: #1e293b; --text: #f8fafc; --muted: #cbd5e1; --border: #334155;
-    }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      margin: 0; min-height: 100vh;
-      background-color: var(--bg);
-      background-image: var(--app-bg-img);
-      background-size: cover; background-position: center; background-attachment: fixed;
-      color: var(--text);
-    }
-    .wrap { max-width: 860px; margin: 18px auto 40px; padding: 0 14px; }
-    .hero {
-      position: relative; border-radius: 16px; overflow: hidden; min-height: 235px;
-      background-image: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), var(--hero-bg);
-      background-size: cover; background-position: center 45%; background-repeat: no-repeat;
-      color: #fff; padding: 24px 20px; display: flex; flex-direction: column; justify-content: flex-end;
-      box-shadow: 0 10px 25px rgba(15,23,42,.18); margin-bottom: 16px;
-    }
-    .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
-    .hero p { margin: 0; font-size: 14px; color: #e5e7eb; }
-    .card {
-      background: color-mix(in srgb, var(--card) 92%, transparent);
-      backdrop-filter: blur(6px); border-radius: 14px; padding: 18px;
-      margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); border: 1px solid var(--border);
-    }
-    .welcome-text { font-size: 14.5px; line-height: 1.65; color: var(--text); white-space: pre-line; }
-    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
-    .role-btn {
-      padding: 14px; border-radius: 12px; border: 2px solid var(--primary);
-      background: #eff6ff; color: var(--primary-dark); font-weight: 700; font-size: 15px; cursor: pointer;
-    }
-    .role-btn.active { background: var(--primary); color: #fff; }
-    input, select, textarea, button {
-      width: 100%; padding: 11px 12px; margin-top: 8px; border-radius: 9px;
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      box-sizing: border-box; font-family: inherit; font-size: 14px;
-    }
-    button.primary { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #374151; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button.ghost { background: rgba(148,163,184,.16); color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.65; cursor: not-allowed; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > * { flex: 1 1 200px; }
-    .item { border-left: 4px solid var(--primary); padding: 12px 14px; background: rgba(148,163,184,.12); border-radius: 8px; margin-top: 10px; }
-    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; margin-left: 6px; }
-    .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary); font-weight: 600; }
-    .err { color: #dc2626; }
-    .hidden { display: none; }
-    .uid-pill { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; color: var(--muted); }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div id="globalErrBox" class="card err hidden" style="border-color:#dc2626;"></div>
-
-    <div id="welcomeScreen">
-      <div class="hero" id="heroBanner">
-        <h1>HMS Connect</h1>
-        <p>Hanfia Model School, Hariwatnoo — Official Student &amp; Parent Portal</p>
-      </div>
-      <div class="card">
-        <div class="welcome-text"><strong>Welcome to HMS Connect — Hanfia Model School, Hariwatnoo</strong>
-Dear Students &amp; Parents, Assalamu Alaikum.
-Welcome to HMS Connect — our official Student &amp; Parent Portal built to keep students organized and parents closely connected with their child’s daily progress.
-<strong>Principal, HMS, Hariwatnoo</strong></div>
-
-        <div class="role-grid">
-          <button class="role-btn" data-role="principal" type="button">Principal Login</button>
-          <button class="role-btn" data-role="teacher" type="button">Teacher Login</button>
-          <button class="role-btn" data-role="student" type="button">Student / Parent Login</button>
-        </div>
-      </div>
-
-      <div id="loginBox" class="card hidden">
-        <div class="row" style="align-items:center;">
-          <h3 id="loginTitle" style="margin:0;">Login</h3>
-          <div style="flex:0 0 110px;"><button id="backToWelcomeBtn" class="ghost" type="button">Back</button></div>
-        </div>
-        <input id="email" type="email" placeholder="Email Address" autocomplete="username" />
-        <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
-        <button id="loginBtn" class="primary" type="button">Sign In</button>
-        <p id="authMsg" class="msg"></p>
-      </div>
-    </div>
-
-    <div id="dashBox" class="hidden">
-      <div class="card">
-        <div class="row" style="align-items:center;">
-          <div>
-            <strong id="userInfo"></strong>
-            <div id="userMeta" style="font-size:13px; color:var(--muted); margin-top:4px;"></div>
-          </div>
-          <div style="flex:0 0 140px;"><button id="logoutBtn" class="secondary" type="button">Logout</button></div>
-        </div>
-        <div id="mismatchBanner" class="msg err hidden" style="margin-top:10px;"></div>
-      </div>
-
-      <div id="appearanceCard" class="card hidden">
-        <h3 style="margin:0;">App Appearance (Principal Only)</h3>
-        <div class="row">
-          <select id="themeSelect">
-            <option value="default">Blue (Default)</option>
-            <option value="theme-emerald">Emerald Green</option>
-            <option value="theme-teal">Teal</option>
-            <option value="theme-gold">Gold</option>
-            <option value="theme-dark">Dark Slate</option>
-          </select>
-          <input id="bgUrlInput" placeholder="Background Image URL (optional)" />
-        </div>
-        <label style="display:block; margin-top:8px; font-size:13.5px;">Ya Gallery se Background Photo Upload karein:</label>
-        <input id="bgFileInput" type="file" accept="image/*" />
-        <div class="row">
-          <button id="saveThemeBtn" class="primary" type="button">Apply &amp; Save for All</button>
-          <button id="resetThemeBtn" class="ghost" type="button">Reset Default</button>
-        </div>
-        <p id="themeMsg" class="msg"></p>
-      </div>
-
-      <div id="createTeacherCard" class="card hidden">
-        <h3>Create Teacher Account (Principal Only)</h3>
-        <div class="row">
-          <input id="tName" placeholder="Teacher Full Name" />
-          <input id="tSubjectClass" placeholder="Subject / Class (e.g. Math, 5th)" />
-        </div>
-        <div class="row">
-          <input id="tEmail" type="email" placeholder="Teacher Email" />
-          <input id="tPassword" type="password" placeholder="Set Password (min 6 chars)" />
-        </div>
-        <button id="createTeacherBtn" class="primary" type="button">Create Teacher</button>
-        <p id="teacherMsg" class="msg"></p>
-      </div>
-
-      <div id="createStudentCard" class="card hidden">
-        <h3>Create Student / Parent Login (Teacher Only)</h3>
-        <div class="row">
-          <input id="sName" placeholder="Student Full Name" />
-          <input id="sClass" placeholder="Class (e.g. Nursery, 1st, 5th, 8th)" />
-          <input id="sRoll" placeholder="Roll Number" />
-        </div>
-        <div class="row">
-          <input id="sEmail" type="email" placeholder="Student / Parent Email" />
-          <input id="sPassword" type="password" placeholder="Set Password (min 6 chars)" />
-        </div>
-        <button id="createStudentBtn" class="primary" type="button">Create Student Login</button>
-        <p id="studentMsg" class="msg"></p>
-      </div>
-
-      <div id="studentDirectoryCard" class="card hidden">
-        <div class="row" style="align-items:center;">
-          <h3 style="margin:0;">Students Directory (UIDs for Private Records)</h3>
-          <button id="refreshStudentsBtn" class="ghost" type="button" style="max-width:160px;">Refresh List</button>
-        </div>
-        <div id="studentDirectoryList"><p style="color:var(--muted);">Loading students...</p></div>
-      </div>
-
-      <div id="postCard" class="card hidden">
-        <h3>Post Update</h3>
-        <select id="collectionSelect">
-          <option value="Notices">Notices (All School)</option>
-          <option value="daily_diary">Daily Diary (Class Locked)</option>
-          <option value="Syllabus">Syllabus (Class Locked)</option>
-          <option value="datesheet">Date Sheet (Class Locked)</option>
-          <option value="timetable">Time Table (Class Locked)</option>
-          <option value="student_records">Student Private Record</option>
-        </select>
-        <input id="postClass" class="hidden" placeholder="Class (e.g. 8th)" />
-        <input id="postStudentUid" class="hidden" placeholder="Student UID (for Private Record)" />
-        <input id="title" placeholder="Title / Subject" />
-        <textarea id="details" rows="3" placeholder="Details / Homework / Marks summary"></textarea>
-        <label style="display:block; margin-top:8px; font-size:14px;">Optional PDF / Image (Cloudinary)</label>
-        <input id="fileInput" type="file" accept="image/*,application/pdf" />
-        <button id="publishBtn" class="primary" type="button">Publish Live</button>
-        <p id="postMsg" class="msg"></p>
-      </div>
-
-      <div class="card">
-        <div class="row" style="align-items:center;">
-          <h3 style="margin:0;">Live Updates</h3>
-          <select id="viewCollection">
-            <option value="Notices">Notices</option>
-            <option value="daily_diary">Daily Diary</option>
-            <option value="Syllabus">Syllabus</option>
-            <option value="datesheet">Date Sheet</option>
-            <option value="timetable">Time Table</option>
-          </select>
-          <input id="filterClass" placeholder="Filter by class (optional)" style="max-width:200px;" />
-        </div>
-        <div id="feedList"></div>
-      </div>
-
-      <div id="privateCard" class="card hidden">
-        <h3 style="margin:0;">My Private Records</h3>
-        <div id="privateList"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      function showGlobalErr(msg) {
-        var box = document.getElementById("globalErrBox");
-        if (!box) return;
-        box.textContent = "App Error: " + msg;
-        box.classList.remove("hidden");
-      }
-      window.addEventListener("error", function (e) {
-        showGlobalErr(e.message || "Script error");
-      });
-      window.addEventListener("unhandledrejection", function (e) {
-        showGlobalErr((e.reason && e.reason.message) || String(e.reason || "Promise error"));
-      });
-
-      window.__hmsModuleReady = false;
-      setTimeout(function () {
-        if (!window.__hmsModuleReady) {
-          showGlobalErr("Firebase SDK load nahi hua (Internet / CDN block ya file cut ho gayi hai).");
-        }
-      }, 8000);
-
-      const THEME_CLASSES = ["theme-emerald", "theme-teal", "theme-gold", "theme-dark"];
-      function safeCssUrl(url) {
-        const clean = String(url || "").trim();
-        if (!clean) return "";
-        if (/^https?:\/\//i.test(clean) || /^\.?\//i.test(clean)) {
-          return clean.replace(/"/g, "%22");
-        }
-        return "";
-      }
-
-      window.__hmsApplyAppearance = function (config) {
-        const theme = (config && config.theme) || localStorage.getItem("hms_theme") || "default";
-        const rawBg = (config && Object.prototype.hasOwnProperty.call(config, "bgUrl") ? config.bgUrl : localStorage.getItem("hms_bg_url")) || "";
-        const bgUrl = safeCssUrl(rawBg);
-
-        document.body.classList.remove(...THEME_CLASSES);
-        if (theme !== "default") document.body.classList.add(theme);
-
-        const heroCss = bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')";
-        const bodyCss = bgUrl
-          ? `linear-gradient(180deg, rgba(15,23,42,.55) 0%, rgba(15,23,42,.72) 100%), url("${bgUrl}")`
-          : "none";
-
-        document.documentElement.style.setProperty("--hero-bg", heroCss);
-        document.documentElement.style.setProperty("--app-bg-img", bodyCss);
-
-        const heroEl = document.getElementById("heroBanner");
-        if (heroEl) {
-          heroEl.style.backgroundImage = `linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), ${heroCss}`;
-        }
-        document.body.style.backgroundImage = bodyCss;
-
-        localStorage.setItem("hms_theme", theme);
-        if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
-        else localStorage.removeItem("hms_bg_url");
-
-        const sel = document.getElementById("themeSelect");
-        const inp = document.getElementById("bgUrlInput");
-        if (sel) sel.value = theme;
-        if (inp) inp.value = bgUrl;
-      };
-      window.__hmsApplyAppearance();
-
-      window.__hmsSelectedRole = sessionStorage.getItem("hms_selected_role") || "";
-
-      document.addEventListener("click", (e) => {
-        const btn = e.target.closest(".role-btn");
-        if (btn) {
-          const role = btn.dataset.role || "student";
-          window.__hmsSelectedRole = role;
-          sessionStorage.setItem("hms_selected_role", role);
-          document.querySelectorAll(".role-btn").forEach((b) => b.classList.toggle("active", b.dataset.role === role));
-          const labels = { principal: "Principal Login", teacher: "Teacher Login", student: "Student / Parent Login" };
-          document.getElementById("loginTitle").textContent = labels[role] || "Login";
-          document.getElementById("authMsg").textContent = "";
-          const box = document.getElementById("loginBox");
-          box.classList.remove("hidden");
-          box.style.display = "block";
-        }
-        if (e.target && e.target.id === "backToWelcomeBtn") {
-          window.__hmsSelectedRole = "";
-          sessionStorage.removeItem("hms_selected_role");
-          const box = document.getElementById("loginBox");
-          box.classList.add("hidden");
-          box.style.display = "none";
-        }
-      });
-    })();
-  </script>
-
-  <script type="module">
-    import { initializeApp, getApps, initializeApp as initSecondary } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, initializeAuth, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { initializeFirestore, getFirestore, doc, getDoc, getDocs, setDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    window.__hmsModuleReady = true;
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",
-      authDomain: "hms-connect-app.firebaseapp.com",
-      projectId: "hms-connect-app",
-      storageBucket: "hms-connect-app.firebasestorage.app",
-      messagingSenderId: "842442091716",
-      appId: "1:842442091716:web:5a3a9d7f0c7d3b4d7c1b2a"
-    };
-
-    const CLOUDINARY_CLOUD_NAME = "dbfdguefj";
-    const CLOUDINARY_UPLOAD_PRESET = "ml_default";
-    const CLASS_LOCKED = ["daily_diary", "Syllabus", "datesheet", "timetable"];
-    const VALID_ROLES = new Set(["principal", "teacher", "student"]);
-
-    const app = getApps().find(a => a.name === "[DEFAULT]") || initializeApp(firebaseConfig);
-    const secondaryApp = getApps().find(a => a.name === "Secondary") || initSecondary(firebaseConfig, "Secondary");
-    const auth = getAuth(app);
-    const secondaryAuth = (() => {
-      try { return initializeAuth(secondaryApp, { persistence: inMemoryPersistence }); }
-      catch (_) { return getAuth(secondaryApp); }
-    })();
-
-    const db = (() => {
-      try {
-        return initializeFirestore(app, {
-          experimentalForceLongPolling: true,
-          useFetchStreams: false
-        });
-      } catch (_) {
-        return getFirestore(app);
-      }
-    })();
-
-    const secondaryDb = (() => {
-      try {
-        return initializeFirestore(secondaryApp, {
-          experimentalForceLongPolling: true,
-          useFetchStreams: false
-        });
-      } catch (_) {
-        return getFirestore(secondaryApp);
-      }
-    })();
-
-    let activeRole = "student";
-    let activeProfile = {};
-    let unsubscribeFeed = null;
-    let unsubscribePrivate = null;
-    let unsubscribeAppearance = null;
-    let latestDocs = [];
-    let authToken = 0;
-
-    const welcomeScreen = document.getElementById("welcomeScreen");
-    const loginBox = document.getElementById("loginBox");
-    const dashBox = document.getElementById("dashBox");
-    const mismatchBanner = document.getElementById("mismatchBanner");
-    const appearanceCard = document.getElementById("appearanceCard");
-    const createTeacherCard = document.getElementById("createTeacherCard");
-    const createStudentCard = document.getElementById("createStudentCard");
-    const studentDirectoryCard = document.getElementById("studentDirectoryCard");
-    const studentDirectoryList = document.getElementById("studentDirectoryList");
-    const postCard = document.getElementById("postCard");
-    const collectionSelect = document.getElementById("collectionSelect");
-    const postClass = document.getElementById("postClass");
-    const postStudentUid = document.getElementById("postStudentUid");
-    const feedList = document.getElementById("feedList");
-    const viewCollection = document.getElementById("viewCollection");
-    const filterClass = document.getElementById("filterClass");
-    const privateCard = document.getElementById("privateCard");
-    const privateList = document.getElementById("privateList");
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function normalizeRole(role, fallback = "student") {
-      const r = String(role || "").trim().toLowerCase();
-      return VALID_ROLES.has(r) ? r : fallback;
-    }
-
-    function withTimeout(promise, ms = 15000) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Request timeout")), ms))
-      ]);
-    }
-
-    function readCachedProfile(uid) {
-      try {
-        const raw = sessionStorage.getItem(`hms_profile_${uid}`);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function writeCachedProfile(uid, profile) {
-      try {
-        sessionStorage.setItem(`hms_profile_${uid}`, JSON.stringify({
-          name: profile.name || "",
-          email: profile.email || "",
-          role: normalizeRole(profile.role, "student"),
-          className: profile.className || "",
-          rollNumber: profile.rollNumber || "",
-          subjectOrClass: profile.subjectOrClass || ""
-        }));
-      } catch (_) {}
-    }
-
-    async function uploadToCloudinary(file) {
-      if (!file) return "";
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, { method: "POST", body: fd });
-      const data = await res.json();
-      if (!data.secure_url) throw new Error(data.error?.message || "Cloudinary upload failed");
-      return data.secure_url;
-    }
-
-    function listenAppearance() {
-      if (unsubscribeAppearance) unsubscribeAppearance();
-      unsubscribeAppearance = onSnapshot(doc(db, "settings", "appearance"), (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data() || {};
-        window.__hmsApplyAppearance({ theme: d.theme || "default", bgUrl: d.bgUrl || "" });
-      }, () => {});
-    }
-    listenAppearance();
-
-    async function resolveRoleAndProfile(user) {
-      const email = (user.email || "").toLowerCase();
-      if (email === "principal@hms.edu") {
-        return { role: "principal", profile: { email, role: "principal" } };
-      }
-
-      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 15000);
-      if (uidSnap.exists()) {
-        const d = uidSnap.data() || {};
-        return { role: normalizeRole(d.role, "student"), profile: d };
-      }
-
-      const q = query(collection(db, "users"), where("email", "==", email), limit(1));
-      const emailSnap = await withTimeout(getDocs(q), 15000);
-      if (!emailSnap.empty) {
-        const d = emailSnap.docs[0].data() || {};
-        return { role: normalizeRole(d.role, "student
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>HMS Connect</title><link rel="manifest" href="./manifest.json"/><meta name="theme-color" content="#1d4ed8"/><style>
+:root{--p:#1d4ed8;--pd:#1e3a8a;--bg:#f3f6fb;--c:#fff;--t:#111827;--m:#4b5563;--b:#d1d5db;--h:url('./welcome-bg.png');--ab:none}
+body.theme-emerald{--p:#047857;--pd:#064e3b;--bg:#ecfdf5}body.theme-teal{--p:#0f766e;--pd:#115e59;--bg:#f0fdfa}body.theme-gold{--p:#b45309;--pd:#78350f;--bg:#fffbeb}body.theme-dark{--p:#2563eb;--pd:#1e40af;--bg:#0f172a;--c:#1e293b;--t:#f8fafc;--m:#cbd5e1;--b:#334155}
+body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;background:var(--bg) var(--ab) center/cover fixed;color:var(--t)}.wrap{max-width:860px;margin:18px auto 40px;padding:0 14px}.hero{border-radius:16px;overflow:hidden;min-height:220px;background:linear-gradient(180deg,rgba(15,23,42,.35),rgba(15,23,42,.84)),var(--h) center 45%/cover;color:#fff;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:14px}.card{background:color-mix(in srgb,var(--c) 92%,transparent);border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid var(--b)}.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}.role-btn{padding:13px;border-radius:12px;border:2px solid var(--p);background:#eff6ff;color:var(--pd);font-weight:700;cursor:pointer}.role-btn.active{background:var(--p);color:#fff}input,select,textarea,button{width:100%;padding:10px 12px;margin-top:8px;border-radius:9px;border:1px solid var(--b);background:var(--c);color:var(--t);box-sizing:border-box;font:inherit}button.primary{background:var(--p);color:#fff;border:0;font-weight:700;cursor:pointer}button.secondary{background:#374151;color:#fff;border:0;cursor:pointer}button.ghost{background:rgba(148,163,184,.16);cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 190px}.item{border-left:4px solid var(--p);padding:10px 12px;background:rgba(148,163,184,.12);border-radius:8px;margin-top:8px}.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1e3a8a;margin-left:6px}.msg{font-size:13px;margin-top:8px;color:var(--p);font-weight:600}.err{color:#dc2626}.hidden{display:none}.uid{font-family:monospace;font-size:12px;color:var(--m);word-break:break-all}
+</style></head><body><div class="wrap">
+<div id="globalErrBox" class="card err hidden" style="border-color:#dc2626"></div>
+<div id="welcomeScreen"><div class="hero" id="heroBanner"><h1 style="margin:0">HMS Connect</h1><p style="margin:4px 0 0">Hanfia Model School, Hariwatnoo</p></div>
+<div class="card"><div style="white-space:pre-line;line-height:1.6"><strong>Welcome to HMS Connect</strong> — Official Student &amp; Parent Portal. <strong>Principal, HMS, Hariwatnoo</strong></div>
+<div class="role-grid"><button class="role-btn" data-role="principal" type="button">Principal Login</button><button class="role-btn" data-role="teacher" type="button">Teacher Login</button><button class="role-btn" data-role="student" type="button">Student / Parent Login</button></div></div>
+<div id="loginBox" class="card hidden"><div class="row" style="align-items:center"><h3 id="loginTitle" style="margin:0">Login</h3><div style="flex:0 0 100px"><button id="backToWelcomeBtn" class="ghost" type="button">Back</button></div></div>
+<input id="email" type="email" placeholder="Email" autocomplete="username"/><input id="password" type="password" placeholder="Password" autocomplete="current-password"/><button id="loginBtn" class="primary" type="button">Sign In</button><p id="authMsg" class="msg"></p></div></div>
+<div id="dashBox" class="hidden">
+<div class="card"><div class="row" style="align-items:center"><div><strong id="userInfo"></strong><div id="userMeta" style="font-size:13px;color:var(--m)"></div></div><div style="flex:0 0 130px"><button id="logoutBtn" class="secondary" type="button">Logout</button></div></div><div id="mismatchBanner" class="msg err hidden"></div></div>
+<div id="appearanceCard" class="card hidden"><h3 style="margin:0">Appearance</h3><div class="row"><select id="themeSelect"><option value="default">Blue</option><option value="theme-emerald">Emerald</option><option value="theme-teal">Teal</option><option value="theme-gold">Gold</option><option value="theme-dark">Dark</option></select><input id="bgUrlInput" placeholder="BG URL"/></div><input id="bgFileInput" type="file" accept="image/*"/><div class="row"><button id="saveThemeBtn" class="primary" type="button">Save</button><button id="resetThemeBtn" class="ghost" type="button">Reset</button></div><p id="themeMsg" class="msg"></p></div>
+<div id="createTeacherCard" class="card hidden"><h3 style="margin:0">Create Teacher</h3><div class="row"><input id="tName" placeholder="Name"/><input id="tSubjectClass" placeholder="Subject/Class"/></div><div class="row"><input id="tEmail" type="email" placeholder="Email"/><input id="tPassword" type="password" placeholder="Password (6+)"/></div><button id="createTeacherBtn" class="primary" type="button">Create Teacher</button><p id="teacherMsg" class="msg"></p></div>
+<div id="createStudentCard" class="card hidden"><h3 style="margin:0">Create Student</h3><div class="row"><input id="sName" placeholder="Name"/><input id="sClass" placeholder="Class"/><input id="sRoll" placeholder="Roll"/></div><div class="row"><input id="sEmail" type="email" placeholder="Email"/><input id="sPassword" type="password" placeholder="Password (6+)"/></div><button id="createStudentBtn" class="primary" type="button">Create Student</button><p id="studentMsg" class="msg"></p></div>
+<div id="studentDirectoryCard" class="card hidden"><div class="row" style="align-items:center"><h3 style="margin:0">Students Directory</h3><button id="refreshStudentsBtn" class="ghost" type="button" style="max-width:140px">Refresh</button></div><div id="studentDirectoryList"></div></div>
+<div id="postCard" class="card hidden"><h3 style="margin:0">Post Update</h3><select id="collectionSelect"><option value="Notices">Notices</option><option value="daily_diary">Daily Diary</option><option value="Syllabus">Syllabus</option><option value="datesheet">Date Sheet</option><option value="timetable">Time Table</option><option value="student_records">Student Private Record</option></select><input id="postClass" class="hidden" placeholder="Class"/><input id="postStudentUid" class="hidden" placeholder="Student UID"/><input id="title" placeholder="Title"/><textarea id="details" rows="3" placeholder="Details"></textarea><input id="fileInput" type="file" accept="image/*,application/pdf"/><button id="publishBtn" class="primary" type="button">Publish</button><p id="postMsg" class="msg"></p></div>
+<div class="card"><div class="row" style="align-items:center"><h3 style="margin:0">Live Updates</h3><select id="viewCollection"><option value="Notices">Notices</option><option value="daily_diary">Daily Diary</option><option value="Syllabus">Syllabus</option><option value="datesheet">Date Sheet</option><option value="timetable">Time Table</option></select><input id="filterClass" placeholder="Class filter" style="max-width:180px"/></div><div id="feedList"></div></div>
+<div id="privateCard" class="card hidden"><h3 style="margin:0">My Private Records</h3><div id="privateList"></div></div>
+</div></div>
+<script>
+(()=>{const err=m=>{const b=document.getElementById("globalErrBox");if(b){b.textContent="App Error: "+m;b.classList.remove("hidden");}};window.onerror=e=>err(e.message||e);window.onunhandledrejection=e=>err(e.reason?.message||e.reason);window.__hmsModuleReady=false;setTimeout(()=>!window.__hmsModuleReady&&err("SDK load failed"),8000);
+const TC=["theme-emerald","theme-teal","theme-gold","theme-dark"],safe=u=>/^https?:\/\/|^\.?\//i.test(String(u||"").trim())?String(u).trim().replace(/"/g,"%22"):"";
+window.__hmsApplyAppearance=c=>{const t=c?.theme||localStorage.getItem("hms_theme")||"default",bg=safe(c&&"bgUrl"in c?c.bgUrl:localStorage.getItem("hms_bg_url")||"");document.body.classList.remove(...TC);if(t!=="default")document.body.classList.add(t);const h=bg?`url("${bg}")`:"url('./welcome-bg.png')",ab=bg?`linear-gradient(180deg,rgba(15,23,42,.55),rgba(15,23,42,.72)),url("${bg}")`:"none";document.documentElement.style.setProperty("--h",h);document.documentElement.style.setProperty("--ab",ab);const hb=document.getElementById("heroBanner");if(hb)hb.style.backgroundImage=`linear-gradient(180deg,rgba(15,23,42,.35),rgba(15,23,42,.84)),${h}`;document.body.style.backgroundImage=ab;localStorage.setItem("hms_theme",t);bg?localStorage.setItem("hms_bg_url",bg):localStorage.removeItem("hms_bg_url");if(themeSelect)themeSelect.value=t;if(bgUrlInput)bgUrlInput.value=bg;};
+window.__hmsApplyAppearance();window.__hmsSelectedRole=sessionStorage.getItem("hms_selected_role")||"";
+document.addEventListener("click",e=>{const b=e.target.closest(".role-btn");if(b){const r=b.dataset.role||"student";window.__hmsSelectedRole=r;sessionStorage.setItem("hms_selected_role",r);document.querySelectorAll(".role-btn").forEach(x=>x.classList.toggle("active",x.dataset.role===r));loginTitle.textContent={principal:"Principal Login",teacher:"Teacher Login",student:"Student / Parent Login"}[r];authMsg.textContent="";loginBox.classList.remove("hidden");loginBox.style.display="block";}if(e.target?.id==="backToWelcomeBtn"){window.__hmsSelectedRole="";sessionStorage.removeItem("hms_selected_role");loginBox.classList.add("hidden");loginBox.style.display="none";}});})();
+</script>
+<script type="module">
+import{initializeApp,getApps,initializeApp as initS}from"https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import{getAuth,initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import{initializeFirestore,getFirestore,doc,getDoc,getDocs,setDoc,collection,addDoc,query,where,orderBy,limit,onSnapshot,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+window.__hmsModuleReady=true;
+const firebaseConfig={apiKey:"AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",authDomain:"hms-connect-app.firebaseapp.com",projectId:"hms-connect-app",storageBucket:"hms-connect-app.firebasestorage.app",messagingSenderId:"842442091716",appId:"1:842442091716:web:5a3a9d7f0c7d3b4d7c1b2a"};
+const CLOUD_NAME="dbfdguefj",PRESET="ml_default",LOCKED=["daily_diary","Syllabus","datesheet","timetable"],ROLES=new Set(["principal","teacher","student"]);
+const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(firebaseConfig),sApp=getApps().find(a=>a.name==="Secondary")||initS(firebaseConfig,"Secondary");
+const auth=getAuth(app),sAuth=(()=>{try{return initializeAuth(sApp,{persistence:inMemoryPersistence});}catch(_){return getAuth(sApp);}})();
+const mkDb=a=>{try{return initializeFirestore(a,{experimentalForceLongPolling:true,useFetchStreams:false});}catch(_){return getFirestore(a);}};
+const db=mkDb(app),sDb=mkDb(sApp);
+let role="student",prof={},uFeed=null,uPriv=null,uApp=null,docs=[],tok=0;
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])),norm=(r,f="student")=>ROLES.has(String(r||"").toLowerCase())?String(r).toLowerCase():f,to=(p,ms=15000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error("Request timeout")),ms))]);
+const up=async f=>{if(!f)return"";const d=new FormData();d.append("file",f);d.append("upload_preset",PRESET);const j=await(await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,{method:"POST",body:d})).json();if(!j.secure_url)throw new Error(j.error?.message||"Upload failed");return j.secure_url;};
+const lApp=()=>{uApp?.();uApp=onSnapshot(doc(db,"settings","appearance"),s=>s.exists()&&window.__hmsApplyAppearance(s.data()),()=>{});};lApp();
+async function resolveRole(u){const e=(u.email||"").toLowerCase();if(e==="principal@hms.edu")return{role:"principal",profile:{email:e,role:"principal"}};let s=await to(getDoc(doc(db,"users",u.uid)));if(s.exists())return{role:norm(s.data().role),profile:s.data()};s=await to(getDocs(query(collection(db,"users"),where("email","==",e),limit(1))));if(!s.empty)return{role:norm(s.docs[0].data().role),profile:s.docs[0].data()};return{role:"student",profile:{email:e,role:"student"}};}
+async function loadStudents(){if(role!=="principal"&&role!=="teacher")return;studentDirectoryList.innerHTML="Loading...";try{const s=await to(getDocs(query(collection(db,"users"),where("role","==","student"),limit(100))));studentDirectoryList.innerHTML=s.empty?"<p>No students.</p>":s.docs.map(d=>{const r=d.data();return`<div class="item"><strong>${esc(r.name||r.email)}</strong>${r.className?`<span class="badge">${esc(r.className)}</span>`:""}${r.rollNumber?`<span class="badge">Roll ${esc(r.rollNumber)}</span>`:""}<div class="uid">${esc(r.email||"")} • UID: ${esc(d.id)}</div></div>`;}).join("");}catch(e){studentDirectoryList.innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
+function applyUI(email,sel){$("userInfo").textContent=`${email} • ${role.toUpperCase()}`;$("userMeta").textContent=[prof.name,prof.className&&`Class ${prof.className}`,prof.rollNumber&&`Roll ${prof.rollNumber}`,prof.subjectOrClass].filter(Boolean).join(" • ");const mm=sel&&sel!==role;mismatchBanner.textContent=mm?`Role mismatch: "${sel}" vs "${role}"`:"";mismatchBanner.classList.toggle("hidden",!mm);const p=role==="principal",st=p||role==="teacher";appearanceCard.classList.toggle("hidden",!p);createTeacherCard.classList.toggle("hidden",!p);createStudentCard.classList.toggle("hidden",role!=="teacher");studentDirectoryCard.classList.toggle("hidden",!st);postCard.classList.toggle("hidden",!st);if(st)loadStudents();if(!st){filterClass.classList.add("hidden");filterClass.value=prof.className||"";privateCard.classList.remove("hidden");auth.currentUser&&lPriv(auth.currentUser.uid);}else{filterClass.classList.remove("hidden");privateCard.classList.add("hidden");privateList.innerHTML="";}}
+$("refreshStudentsBtn").onclick=loadStudents;
+$("loginBtn").onclick=async()=>{const e=$("email").value.trim().toLowerCase(),p=$("password").value;if(!e||!p){authMsg.textContent="Email & password required.";return;}loginBtn.disabled=true;authMsg.textContent="Signing in...";try{await to(signInWithEmailAndPassword(auth,e,p));}catch(x){authMsg.textContent=x.code?`${x.code}: ${x.message}`:x.message;}finally{loginBtn.disabled=false;}};
+$("logoutBtn").onclick=async()=>{const u=auth.currentUser?.uid;if(u)try{sessionStorage.removeItem(`hms_profile_${u}`);}catch(_){}window.__hmsSelectedRole="";sessionStorage.removeItem("hms_selected_role");role="student";prof={};uFeed?.();uPriv?.();await signOut(auth);loginBox.classList.add("hidden");loginBox.style.display="none";};
+$("saveThemeBtn").onclick=async()=>{if(role!=="principal")return;saveThemeBtn.disabled=true;let bg=$("bgUrlInput").value.trim();const f=$("bgFileInput").files[0];try{if(f){themeMsg.textContent="Uploading...";bg=await up(f);$("bgUrlInput").value=bg;$("bgFileInput").value="";}await to(setDoc(doc(db,"settings","appearance"),{theme:$("themeSelect").value,bgUrl:bg,updatedBy:auth.currentUser?.email||"",updatedAt:serverTimestamp()},{merge:true}),20000);window.__hmsApplyAppearance({theme:$("themeSelect").value,bgUrl:bg});themeMsg.textContent="Saved!";}catch(x){themeMsg.textContent=x.message;}finally{saveThemeBtn.disabled=false;}};
+$("resetThemeBtn").onclick=async()=>{if(role!=="principal")return;$("bgFileInput").value="";await to(setDoc(doc(db,"settings","appearance"),{theme:"default",bgUrl:"",updatedAt:serverTimestamp()},{merge:true}),20000);window.__hmsApplyAppearance({theme:"default",bgUrl:""});themeMsg.textContent="Reset.";};
+async function createUser(d,msg,btn){btn.disabled=true;const e=d.email.trim().toLowerCase();let cu=null;try{msg.textContent="Creating...";const c=await to(createUserWithEmailAndPassword(sAuth,e,d.password),20000);cu=c.user;await c.user.getIdToken(true);msg.textContent="Saving profile...";await to(setDoc(doc(sDb,"users",c.user.uid),{name:d.name,email:e,role:d.role,className:d.className||"",subjectOrClass:d.subjectOrClass||"",rollNumber:d.rollNumber||"",createdBy:(auth.currentUser?.email||"").toLowerCase(),createdAt:serverTimestamp()}));await signOut(sAuth).catch(()=>{});msg.textContent=`${d.role.toUpperCase()} created: ${e} (${c.user.uid})`;if(d.role==="student")loadStudents();}catch(x){await signOut(sAuth).catch(()=>{});msg.textContent=x.code==="auth/email-already-in-use"?"Email already exists.":cu?`Auth ok (${cu.uid}), profile failed: ${x.message}`:x.message;}finally{btn.disabled=false;}}
+$("createTeacherBtn").onclick=()=>createUser({name:$("tName").value.trim(),subjectOrClass:$("tSubjectClass").value.trim(),email:$("tEmail").value.trim(),password:$("tPassword").value,role:"teacher"},teacherMsg,createTeacherBtn);
+$("createStudentBtn").onclick=()=>createUser({name:$("sName").value.trim(),className:$("sClass").value.trim(),rollNumber:$("sRoll").value.trim(),email:$("sEmail").value.trim(),password:$("sPassword").value,role:"student"},studentMsg,createStudentBtn);
+collectionSelect.onchange=()=>{postStudentUid.classList.toggle("hidden",collectionSelect.value!=="student_records");postClass.classList.toggle("hidden",collectionSelect.value==="Notices");};
+$("publishBtn").onclick=async()=>{const c=collectionSelect.value,t=$("title").value.trim(),dt=$("details").value.trim(),cl=postClass.value.trim(),su=postStudentUid.value.trim();if(!t||!dt){postMsg.textContent="Title & details required.";return;}if(c==="student_records"&&!su){postMsg.textContent="UID required.";return;}if(LOCKED.includes(c)&&!cl){postMsg.textContent="Class required.";return;}publishBtn.disabled=true;postMsg.textContent="Publishing...";try{const f=await up($("fileInput").files[0]),docD={title:t,details:dt,fileUrl:f,postedBy:auth.currentUser.email,role,createdAt:serverTimestamp()};if(cl)docD.className=cl;if(su)docD.studentUid=su;await to(addDoc(collection(db,c),docD),20000);$("title").value=$("details").value=$("fileInput").value="";postMsg.textContent="Published!";}catch(x){postMsg.textContent=x.message;}finally{publishBtn.disabled=false;}};
+function renderFeed(){const st=role==="principal"||role==="teacher",uc=String(prof.className||"").toLowerCase(),tm=st?filterClass.value.trim().toLowerCase():uc,rows=docs.filter(d=>viewCollection.value==="Notices"?true:!st?uc&&String(d.className||"").toLowerCase()===uc:!tm||String(d.className||"").toLowerCase().includes(tm));feedList.innerHTML=rows.length?rows.map(d=>`<div class="item"><strong>${esc(d.title)}</strong>${d.className?`<span class="badge">${esc(d.className)}</span>`:""}<p style="margin:6px 0">${esc(d.details)}</p>${d.fileUrl?`<a href="${esc(d.fileUrl)}" target="_blank" rel="noopener">Attachment</a>`:""}</div>`).join(""):"<p>No records.</p>";}
+const lFeed=c=>{uFeed?.();uFeed=onSnapshot(query(collection(db,c),orderBy("createdAt","desc"),limit(30)),s=>{docs=s.docs.map(x=>x.data());renderFeed();},()=>feedList.innerHTML="<p>Failed.</p>");};
+const lPriv=u=>{uPriv?.();uPriv=onSnapshot(query(collection(db,"student_records"),where("studentUid","==",u)),s=>{privateList.innerHTML=s.empty?"<p>No records.</p>":s.docs.map(x=>{const d=x.data();return`<div class="item"><strong>${esc(d.title)}</strong><p style="margin:6px 0">${esc(d.details)}</p></div>`;}).join("");},()=>privateList.innerHTML="<p>Failed.</p>");};
+viewCollection.onchange=()=>lFeed(viewCollection.value);filterClass.oninput=renderFeed;
+onAuthStateChanged(auth,async u=>{const t=++tok;if(!u){prof={};role="student";[appearanceCard,privateCard,studentDirectoryCard,mismatchBanner,dashBox].forEach(x=>x.classList.add("hidden"));welcomeScreen.classList.remove("hidden");return;}const e=(u.email||"").toLowerCase(),sel=norm(window.__hmsSelectedRole||sessionStorage.getItem("hms_selected_role"),"");let ca=null;try{ca=JSON.parse(sessionStorage.getItem(`hms_profile_${u.uid}`)||"null");}catch(_){}if(ca?.email===e){role=e==="principal@hms.edu"?"principal":norm(ca.role);prof=ca;}else{role=e==="principal@hms.edu"?"principal":"student";prof={email:e,role};}loginBox.classList.add("hidden");loginBox.style.display="none";welcomeScreen.classList.add("hidden");dashBox.classList.remove("hidden");applyUI(e,sel);lApp();lFeed(viewCollection.value);try{const r=await resolveRole(u);if(t!==tok)return;role=norm(r.role);prof=r.profile||{email:e,role};try{sessionStorage.setItem(`hms_profile_${u.uid}`,JSON.stringify({...prof,email:e,role}));}catch(_){}applyUI(e,sel);renderFeed();}catch(_){}});
+navigator.serviceWorker?.register("./sw.js").catch(()=>{});
+</script></body></html>
