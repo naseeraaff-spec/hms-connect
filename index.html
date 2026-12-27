@@ -188,9 +188,9 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         </div>
       </div>
 
-      <!-- APP APPEARANCE: BACKGROUND & COLOR COMBINATION -->
-      <div class="card">
-        <h3 style="margin:0;">App Appearance (Background &amp; Color Theme)</h3>
+      <!-- PRINCIPAL ONLY: APP APPEARANCE -->
+      <div id="appearanceCard" class="card hidden">
+        <h3 style="margin:0;">App Appearance (Principal Only)</h3>
         <div class="row">
           <select id="themeSelect">
             <option value="default">Blue (Default)</option>
@@ -204,7 +204,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         <label style="display:block; margin-top:8px; font-size:13.5px;">Ya Gallery se Background Photo Upload karein:</label>
         <input id="bgFileInput" type="file" accept="image/*" />
         <div class="row">
-          <button id="saveThemeBtn" class="primary" type="button">Apply &amp; Save</button>
+          <button id="saveThemeBtn" class="primary" type="button">Apply &amp; Save for All</button>
           <button id="resetThemeBtn" class="ghost" type="button">Reset Default</button>
         </div>
         <p id="themeMsg" class="msg"></p>
@@ -290,15 +290,19 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
   <script>
     (function () {
       const THEME_CLASSES = ["theme-emerald", "theme-teal", "theme-gold", "theme-dark"];
-      window.__hmsApplyAppearance = function () {
-        const theme = localStorage.getItem("hms_theme") || "default";
-        const bgUrl = localStorage.getItem("hms_bg_url") || "";
+      window.__hmsApplyAppearance = function (config) {
+        const theme = (config && config.theme) || localStorage.getItem("hms_theme") || "default";
+        const bgUrl = (config && Object.prototype.hasOwnProperty.call(config, "bgUrl") ? config.bgUrl : localStorage.getItem("hms_bg_url")) || "";
         document.body.classList.remove(...THEME_CLASSES);
         if (theme !== "default") document.body.classList.add(theme);
         document.documentElement.style.setProperty(
           "--hero-bg",
           bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')"
         );
+        localStorage.setItem("hms_theme", theme);
+        if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
+        else localStorage.removeItem("hms_bg_url");
+
         const sel = document.getElementById("themeSelect");
         const inp = document.getElementById("bgUrlInput");
         if (sel) sel.value = theme;
@@ -371,11 +375,13 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     let activeProfile = {};
     let unsubscribeFeed = null;
     let unsubscribePrivate = null;
+    let unsubscribeAppearance = null;
     let latestDocs = [];
 
     const welcomeScreen = document.getElementById("welcomeScreen");
     const loginBox = document.getElementById("loginBox");
     const dashBox = document.getElementById("dashBox");
+    const appearanceCard = document.getElementById("appearanceCard");
     const createTeacherCard = document.getElementById("createTeacherCard");
     const createStudentCard = document.getElementById("createStudentCard");
     const postCard = document.getElementById("postCard");
@@ -405,7 +411,22 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       return data.secure_url || "";
     }
 
+    function listenAppearance() {
+      if (unsubscribeAppearance) unsubscribeAppearance();
+      unsubscribeAppearance = onSnapshot(doc(db, "settings", "appearance"), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() || {};
+        window.__hmsApplyAppearance({
+          theme: data.theme || "default",
+          bgUrl: data.bgUrl || ""
+        });
+      }, () => {});
+    }
+
+    listenAppearance();
+
     document.getElementById("saveThemeBtn").onclick = async () => {
+      if (activeRole !== "principal") return;
       const theme = document.getElementById("themeSelect").value;
       const bgFile = document.getElementById("bgFileInput").files[0];
       let bgUrl = document.getElementById("bgUrlInput").value.trim();
@@ -421,19 +442,29 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         }
       }
 
-      localStorage.setItem("hms_theme", theme);
-      if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
-      else localStorage.removeItem("hms_bg_url");
+      msg.textContent = "Saving for all users...";
+      await setDoc(doc(db, "settings", "appearance"), {
+        theme,
+        bgUrl,
+        updatedBy: auth.currentUser?.email || "",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
 
-      window.__hmsApplyAppearance();
-      msg.textContent = "Background aur theme save ho gaya!";
+      window.__hmsApplyAppearance({ theme, bgUrl });
+      msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
     };
 
-    document.getElementById("resetThemeBtn").onclick = () => {
-      localStorage.removeItem("hms_theme");
-      localStorage.removeItem("hms_bg_url");
+    document.getElementById("resetThemeBtn").onclick = async () => {
+      if (activeRole !== "principal") return;
       document.getElementById("bgFileInput").value = "";
-      window.__hmsApplyAppearance();
+      await setDoc(doc(db, "settings", "appearance"), {
+        theme: "default",
+        bgUrl: "",
+        updatedBy: auth.currentUser?.email || "",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
       document.getElementById("themeMsg").textContent = "Default theme wapas set ho gaya.";
     };
 
@@ -446,8 +477,10 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       if (activeProfile.subjectOrClass) metaParts.push(activeProfile.subjectOrClass);
       document.getElementById("userMeta").textContent = metaParts.join(" • ");
 
-      const isStaff = activeRole === "principal" || activeRole === "teacher";
-      createTeacherCard.classList.toggle("hidden", activeRole !== "principal");
+      const isPrincipal = activeRole === "principal";
+      const isStaff = isPrincipal || activeRole === "teacher";
+      appearanceCard.classList.toggle("hidden", !isPrincipal);
+      createTeacherCard.classList.toggle("hidden", !isPrincipal);
       createStudentCard.classList.toggle("hidden", activeRole !== "teacher");
       postCard.classList.toggle("hidden", !isStaff);
 
@@ -638,6 +671,8 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         activeProfile = {};
+        activeRole = "student";
+        appearanceCard.classList.add("hidden");
         dashBox.classList.add("hidden");
         welcomeScreen.classList.remove("hidden");
         return;
