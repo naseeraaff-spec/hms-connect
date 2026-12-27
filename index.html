@@ -229,10 +229,14 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       };
       window.__hmsApplyAppearance();
 
+      window.__hmsSelectedRole = sessionStorage.getItem("hms_selected_role") || "";
+
       document.addEventListener("click", (e) => {
         const btn = e.target.closest(".role-btn");
         if (btn) {
           const role = btn.dataset.role || "student";
+          window.__hmsSelectedRole = role;
+          sessionStorage.setItem("hms_selected_role", role);
           document.querySelectorAll(".role-btn").forEach((b) => b.classList.toggle("active", b.dataset.role === role));
           const labels = { principal: "Principal Login", teacher: "Teacher Login", student: "Student / Parent Login" };
           document.getElementById("loginTitle").textContent = labels[role] || "Login";
@@ -242,6 +246,8 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           box.style.display = "block";
         }
         if (e.target && e.target.id === "backToWelcomeBtn") {
+          window.__hmsSelectedRole = "";
+          sessionStorage.removeItem("hms_selected_role");
           const box = document.getElementById("loginBox");
           box.classList.add("hidden");
           box.style.display = "none";
@@ -267,6 +273,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const CLOUDINARY_CLOUD_NAME = "dbfdguefj";
     const CLOUDINARY_UPLOAD_PRESET = "ml_default";
     const CLASS_LOCKED = ["daily_diary", "Syllabus", "datesheet", "timetable"];
+    const VALID_ROLES = new Set(["principal", "teacher", "student"]);
 
     const app = getApps().find(a => a.name === "[DEFAULT]") || initializeApp(firebaseConfig);
     const secondaryApp = getApps().find(a => a.name === "Secondary") || initSecondary(firebaseConfig, "Secondary");
@@ -301,6 +308,11 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const privateCard = document.getElementById("privateCard");
     const privateList = document.getElementById("privateList");
 
+    function normalizeRole(role, fallback = "student") {
+      const r = String(role || "").trim().toLowerCase();
+      return VALID_ROLES.has(r) ? r : fallback;
+    }
+
     function withTimeout(promise, ms = 10000) {
       return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
     }
@@ -328,22 +340,26 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
     async function resolveRoleAndProfile(user) {
       const email = (user.email || "").toLowerCase();
-      if (email === "principal@hms.edu") return { role: "principal", profile: { email, role: "principal" } };
+      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "student");
+
+      if (email === "principal@hms.edu") {
+        return { role: "principal", profile: { email, role: "principal" } };
+      }
 
       const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 10000);
       if (uidSnap.exists()) {
         const d = uidSnap.data() || {};
-        return { role: String(d.role || "teacher").toLowerCase(), profile: d };
+        return { role: normalizeRole(d.role, selectedRole), profile: d };
       }
 
       const q = query(collection(db, "users"), where("email", "==", email), limit(1));
       const emailSnap = await withTimeout(getDocs(q), 10000);
       if (!emailSnap.empty) {
         const d = emailSnap.docs[0].data() || {};
-        return { role: String(d.role || "teacher").toLowerCase(), profile: d };
+        return { role: normalizeRole(d.role, selectedRole), profile: d };
       }
 
-      return { role: "teacher", profile: { email } };
+      return { role: selectedRole, profile: { email, role: selectedRole } };
     }
 
     function applyRoleUI(email) {
@@ -370,6 +386,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       } else {
         filterClass.classList.remove("hidden");
         privateCard.classList.add("hidden");
+        privateList.innerHTML = "";
       }
     }
 
@@ -391,8 +408,12 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     };
 
     document.getElementById("logoutBtn").onclick = async () => {
-      if (unsubscribeFeed) unsubscribeFeed();
-      if (unsubscribePrivate) unsubscribePrivate();
+      window.__hmsSelectedRole = "";
+      sessionStorage.removeItem("hms_selected_role");
+      activeRole = "student";
+      activeProfile = {};
+      if (unsubscribeFeed) { unsubscribeFeed(); unsubscribeFeed = null; }
+      if (unsubscribePrivate) { unsubscribePrivate(); unsubscribePrivate = null; }
       await signOut(auth);
       loginBox.classList.add("hidden");
       loginBox.style.display = "none";
@@ -564,15 +585,17 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       const token = ++authToken;
       if (!user) {
         activeProfile = {}; activeRole = "student";
-        appearanceCard.classList.add("hidden"); dashBox.classList.add("hidden"); welcomeScreen.classList.remove("hidden");
+        appearanceCard.classList.add("hidden"); privateCard.classList.add("hidden");
+        dashBox.classList.add("hidden"); welcomeScreen.classList.remove("hidden");
         return;
       }
       const email = (user.email || "").toLowerCase();
-      let resolved = { role: email === "principal@hms.edu" ? "principal" : "teacher", profile: { email } };
+      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "student");
+      let resolved = { role: email === "principal@hms.edu" ? "principal" : selectedRole, profile: { email } };
       try { resolved = await resolveRoleAndProfile(user); } catch (_) {}
       if (token !== authToken) return;
-      activeRole = resolved.role;
-      activeProfile = resolved.profile;
+      activeRole = normalizeRole(resolved.role, "student");
+      activeProfile = resolved.profile || {};
       loginBox.classList.add("hidden"); loginBox.style.display = "none";
       welcomeScreen.classList.add("hidden"); dashBox.classList.remove("hidden");
       listenAppearance();
