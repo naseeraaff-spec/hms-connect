@@ -75,6 +75,8 @@
 </head>
 <body>
   <div class="wrap">
+    <div id="globalErrBox" class="card err hidden" style="border-color:#dc2626;"></div>
+
     <div id="welcomeScreen">
       <div class="hero" id="heroBanner">
         <h1>HMS Connect</h1>
@@ -211,6 +213,26 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
   <script>
     (function () {
+      function showGlobalErr(msg) {
+        var box = document.getElementById("globalErrBox");
+        if (!box) return;
+        box.textContent = "App Error: " + msg;
+        box.classList.remove("hidden");
+      }
+      window.addEventListener("error", function (e) {
+        showGlobalErr(e.message || "Script error");
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        showGlobalErr((e.reason && e.reason.message) || String(e.reason || "Promise error"));
+      });
+
+      window.__hmsModuleReady = false;
+      setTimeout(function () {
+        if (!window.__hmsModuleReady) {
+          showGlobalErr("Firebase SDK load nahi hua (Internet / CDN block ya file cut ho gayi hai).");
+        }
+      }, 8000);
+
       const THEME_CLASSES = ["theme-emerald", "theme-teal", "theme-gold", "theme-dark"];
       function safeCssUrl(url) {
         const clean = String(url || "").trim();
@@ -285,6 +307,8 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     import { initializeApp, getApps, initializeApp as initSecondary } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, initializeAuth, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { initializeFirestore, getFirestore, doc, getDoc, getDocs, setDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__hmsModuleReady = true;
 
     const firebaseConfig = {
       apiKey: "AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",
@@ -675,3 +699,94 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       try {
         const fileUrl = await uploadToCloudinary(file);
         const docData = { title, details, fileUrl, postedBy: auth.currentUser.email, role: activeRole, createdAt: serverTimestamp() };
+        if (cls) docData.className = cls;
+        if (studentUid) docData.studentUid = studentUid;
+        await withTimeout(addDoc(collection(db, colName), docData), 20000);
+        document.getElementById("title").value = "";
+        document.getElementById("details").value = "";
+        document.getElementById("fileInput").value = "";
+        msg.textContent = `${colName} mein live update ho gaya!`;
+      } catch (e) {
+        msg.textContent = e.message || "Publish failed";
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function renderFeed() {
+      const isStaff = activeRole === "principal" || activeRole === "teacher";
+      const userClass = String(activeProfile.className || "").trim().toLowerCase();
+      const term = isStaff ? filterClass.value.trim().toLowerCase() : userClass;
+      const rows = latestDocs.filter(d => {
+        if (viewCollection.value === "Notices") return true;
+        const itemClass = String(d.className || "").trim().toLowerCase();
+        if (!isStaff) return userClass && itemClass === userClass;
+        return term ? itemClass.includes(term) : true;
+      });
+      feedList.innerHTML = rows.length
+        ? rows.map(d => `<div class="item"><strong>${escapeHtml(d.title || "Update")}</strong>${d.className ? `<span class="badge">${escapeHtml(d.className)}</span>` : ""}<p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
+        : "<p>Abhi koi record nahi hai.</p>";
+    }
+
+    function listenCollection(colName) {
+      if (unsubscribeFeed) unsubscribeFeed();
+      const q = query(collection(db, colName), orderBy("createdAt", "desc"), limit(30));
+      unsubscribeFeed = onSnapshot(q, (snap) => { latestDocs = snap.docs.map(s => s.data()); renderFeed(); }, () => { feedList.innerHTML = "<p>Updates load nahi ho sake.</p>"; });
+    }
+
+    function listenPrivateRecords(uid) {
+      if (unsubscribePrivate) unsubscribePrivate();
+      const q = query(collection(db, "student_records"), where("studentUid", "==", uid));
+      unsubscribePrivate = onSnapshot(q, (snap) => {
+        privateList.innerHTML = snap.empty
+          ? "<p>Abhi koi personal record nahi hai.</p>"
+          : snap.docs.map(s => { const d = s.data(); return `<div class="item"><strong>${escapeHtml(d.title || "Record")}</strong><p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`; }).join("");
+      }, () => { privateList.innerHTML = "<p>Private records load nahi ho sake.</p>"; });
+    }
+
+    viewCollection.onchange = () => listenCollection(viewCollection.value);
+    filterClass.oninput = renderFeed;
+
+    onAuthStateChanged(auth, async (user) => {
+      const token = ++authToken;
+      if (!user) {
+        activeProfile = {}; activeRole = "student";
+        appearanceCard.classList.add("hidden"); privateCard.classList.add("hidden");
+        mismatchBanner.classList.add("hidden");
+        dashBox.classList.add("hidden"); welcomeScreen.classList.remove("hidden");
+        return;
+      }
+
+      const email = (user.email || "").toLowerCase();
+      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "");
+
+      const cached = readCachedProfile(user.uid);
+      if (cached && cached.email === email) {
+        activeRole = email === "principal@hms.edu" ? "principal" : normalizeRole(cached.role, "student");
+        activeProfile = cached;
+      } else {
+        activeRole = email === "principal@hms.edu" ? "principal" : "student";
+        activeProfile = { email, role: activeRole };
+      }
+
+      loginBox.classList.add("hidden"); loginBox.style.display = "none";
+      welcomeScreen.classList.add("hidden"); dashBox.classList.remove("hidden");
+      applyRoleUI(email, selectedRole);
+      listenAppearance();
+      listenCollection(viewCollection.value);
+
+      try {
+        const resolved = await resolveRoleAndProfile(user);
+        if (token !== authToken) return;
+        activeRole = normalizeRole(resolved.role, "student");
+        activeProfile = resolved.profile || { email, role: activeRole };
+        writeCachedProfile(user.uid, { ...activeProfile, email, role: activeRole });
+        applyRoleUI(email, selectedRole);
+        renderFeed();
+      } catch (_) {}
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  </script>
+</body>
+</html>
