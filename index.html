@@ -365,7 +365,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
   <script type="module">
     import { initializeApp, getApps, initializeApp as initSecondary } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",
@@ -438,6 +438,39 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           bgUrl: data.bgUrl || ""
         });
       }, () => {});
+    }
+
+    // Start listening immediately so even welcome screen stays synced
+    listenAppearance();
+
+    async function fetchUserProfile(user) {
+      const email = (user.email || "").toLowerCase();
+      if (email === "principal@hms.edu") {
+        return { profile: { email, role: "principal" }, role: "principal" };
+      }
+
+      // 1) Primary lookup by Auth UID
+      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 6000);
+      if (uidSnap.exists()) {
+        const data = uidSnap.data() || {};
+        return {
+          profile: data,
+          role: String(data.role || "student").trim().toLowerCase()
+        };
+      }
+
+      // 2) Fallback lookup by email if doc ID was created manually
+      const emailQ = query(collection(db, "users"), where("email", "==", email), limit(1));
+      const emailSnap = await withTimeout(getDocs(emailQ), 6000);
+      if (!emailSnap.empty) {
+        const data = emailSnap.docs[0].data() || {};
+        return {
+          profile: data,
+          role: String(data.role || "student").trim().toLowerCase()
+        };
+      }
+
+      return { profile: {}, role: "" };
     }
 
     document.getElementById("saveThemeBtn").onclick = async () => {
@@ -682,7 +715,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     onAuthStateChanged(auth, async (user) => {
       const token = ++authCheckToken;
       if (!user) {
-        if (unsubscribeAppearance) { unsubscribeAppearance(); unsubscribeAppearance = null; }
         activeProfile = {};
         activeRole = "student";
         appearanceCard.classList.add("hidden");
@@ -692,37 +724,41 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       }
 
       const email = (user.email || "").toLowerCase();
-      let profileRole = email === "principal@hms.edu" ? "principal" : "student";
-      activeProfile = {};
-
-      try {
-        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 6000);
-        if (token !== authCheckToken) return;
-        if (snap.exists()) {
-          activeProfile = snap.data();
-          profileRole = String(activeProfile.role || profileRole).trim().toLowerCase();
-        }
-      } catch (_) {}
-
-      if (token !== authCheckToken) return;
-
       const selectedRole = window.__hmsSelectedRole;
-      if (selectedRole && profileRole !== selectedRole) {
-        await signOut(auth);
-        document.getElementById("authMsg").textContent = `Yeh account "${profileRole.toUpperCase()}" ke liye hai. Sahi login button chunein.`;
-        return;
-      }
+      const msgEl = document.getElementById("authMsg");
 
-      activeRole = profileRole;
-
+      // Open dashboard immediately for snappy UX
       loginBox.classList.add("hidden");
       loginBox.style.display = "none";
       welcomeScreen.classList.add("hidden");
       dashBox.classList.remove("hidden");
-
       listenAppearance();
-      applyRoleUI(email);
-      listenCollection(viewCollection.value);
+
+      try {
+        const res = await fetchUserProfile(user);
+        if (token !== authCheckToken) return;
+
+        if (!res.role) {
+          await signOut(auth);
+          if (msgEl) msgEl.textContent = "Is account ka Firestore profile/role nahi mila. Principal se check karwayein.";
+          return;
+        }
+
+        if (selectedRole && res.role !== selectedRole) {
+          await signOut(auth);
+          if (msgEl) msgEl.textContent = `Yeh account "${res.role.toUpperCase()}" ke liye hai. Sahi login button chunein.`;
+          return;
+        }
+
+        activeProfile = res.profile;
+        activeRole = res.role;
+        applyRoleUI(email);
+        listenCollection(viewCollection.value);
+      } catch (e) {
+        if (token !== authCheckToken) return;
+        await signOut(auth).catch(() => {});
+        if (msgEl) msgEl.textContent = `Profile error: ${e.message}`;
+      }
     });
 
     if ("serviceWorker" in navigator) {
