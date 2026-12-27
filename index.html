@@ -570,14 +570,15 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
     async function saveUserProfileWithToken(uid, idToken, profileDoc) {
       const projectId = firebaseConfig.projectId;
-      const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users?documentId=${encodeURIComponent(uid)}`;
+      const baseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+      const url = `${baseUrl}?currentDocument.exists=false`;
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
 
       try {
         const res = await fetch(url, {
-          method: "POST",
+          method: "PATCH",
           signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
@@ -635,7 +636,18 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           createdBy: (auth.currentUser?.email || "").toLowerCase()
         };
 
-        await saveUserProfileWithToken(cred.user.uid, idToken, profileDoc);
+        try {
+          await saveUserProfileWithToken(cred.user.uid, idToken, profileDoc);
+        } catch (restErr) {
+          try {
+            await withTimeout(
+              setDoc(doc(db, "users", cred.user.uid), { ...profileDoc, createdAt: serverTimestamp() }),
+              15000
+            );
+          } catch (sdkErr) {
+            throw new Error(`${restErr.message} | SDK fallback: ${sdkErr.code || sdkErr.message}`);
+          }
+        }
 
         await signOut(secondaryAuth).catch(() => {});
         msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${cleanEmail}`;
