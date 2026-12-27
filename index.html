@@ -15,6 +15,31 @@
       --text: #111827;
       --muted: #4b5563;
       --border: #d1d5db;
+      --hero-bg: url('./welcome-bg.png');
+    }
+    body.theme-emerald {
+      --primary: #047857;
+      --primary-dark: #064e3b;
+      --bg: #ecfdf5;
+    }
+    body.theme-teal {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f0fdfa;
+    }
+    body.theme-gold {
+      --primary: #b45309;
+      --primary-dark: #78350f;
+      --bg: #fffbeb;
+    }
+    body.theme-dark {
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #334155;
     }
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -28,7 +53,7 @@
       border-radius: 16px;
       overflow: hidden;
       min-height: 235px;
-      background: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), url('./welcome-bg.png') center 45% / cover no-repeat;
+      background: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), var(--hero-bg) center 45% / cover no-repeat;
       color: #fff;
       padding: 24px 20px;
       display: flex;
@@ -45,12 +70,12 @@
       padding: 18px;
       margin-bottom: 16px;
       box-shadow: 0 2px 10px rgba(0,0,0,.06);
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--border);
     }
     .welcome-text {
       font-size: 14.5px;
       line-height: 1.65;
-      color: #1f2937;
+      color: var(--text);
       white-space: pre-line;
     }
     .role-grid {
@@ -79,19 +104,21 @@
       margin-top: 8px;
       border-radius: 9px;
       border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
       box-sizing: border-box;
       font-family: inherit;
       font-size: 14px;
     }
     button.primary { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
     button.secondary { background: #374151; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button.ghost { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; font-weight: 600; cursor: pointer; }
+    button.ghost { background: rgba(148,163,184,.16); color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > * { flex: 1 1 200px; }
     .item {
       border-left: 4px solid var(--primary);
       padding: 12px 14px;
-      background: #f9fafb;
+      background: rgba(148,163,184,.12);
       border-radius: 8px;
       margin-top: 10px;
     }
@@ -102,10 +129,10 @@
       padding: 3px 8px;
       border-radius: 999px;
       background: #dbeafe;
-      color: var(--primary-dark);
+      color: #1e3a8a;
       margin-left: 6px;
     }
-    .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary-dark); font-weight: 600; }
+    .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary); font-weight: 600; }
     .hidden { display: none; }
   </style>
 </head>
@@ -159,6 +186,28 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           </div>
           <div style="flex:0 0 140px;"><button id="logoutBtn" class="secondary" type="button">Logout</button></div>
         </div>
+      </div>
+
+      <!-- APP APPEARANCE: BACKGROUND & COLOR COMBINATION -->
+      <div class="card">
+        <h3 style="margin:0;">App Appearance (Background &amp; Color Theme)</h3>
+        <div class="row">
+          <select id="themeSelect">
+            <option value="default">Blue (Default)</option>
+            <option value="theme-emerald">Emerald Green</option>
+            <option value="theme-teal">Teal</option>
+            <option value="theme-gold">Gold</option>
+            <option value="theme-dark">Dark Slate</option>
+          </select>
+          <input id="bgUrlInput" placeholder="Background Image URL (optional)" />
+        </div>
+        <label style="display:block; margin-top:8px; font-size:13.5px;">Ya Gallery se Background Photo Upload karein:</label>
+        <input id="bgFileInput" type="file" accept="image/*" />
+        <div class="row">
+          <button id="saveThemeBtn" class="primary" type="button">Apply &amp; Save</button>
+          <button id="resetThemeBtn" class="ghost" type="button">Reset Default</button>
+        </div>
+        <p id="themeMsg" class="msg"></p>
       </div>
 
       <!-- PRINCIPAL: CREATE TEACHER -->
@@ -237,9 +286,26 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     </div>
   </div>
 
-  <!-- GUARANTEED ROLE BUTTON HANDLER -->
+  <!-- GUARANTEED ROLE BUTTON & SAVED APPEARANCE HANDLER -->
   <script>
     (function () {
+      const THEME_CLASSES = ["theme-emerald", "theme-teal", "theme-gold", "theme-dark"];
+      window.__hmsApplyAppearance = function () {
+        const theme = localStorage.getItem("hms_theme") || "default";
+        const bgUrl = localStorage.getItem("hms_bg_url") || "";
+        document.body.classList.remove(...THEME_CLASSES);
+        if (theme !== "default") document.body.classList.add(theme);
+        document.documentElement.style.setProperty(
+          "--hero-bg",
+          bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')"
+        );
+        const sel = document.getElementById("themeSelect");
+        const inp = document.getElementById("bgUrlInput");
+        if (sel) sel.value = theme;
+        if (inp) inp.value = bgUrl;
+      };
+      window.__hmsApplyAppearance();
+
       window.__hmsSelectedRole = "student";
       function openRole(role) {
         window.__hmsSelectedRole = role;
@@ -328,6 +394,48 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
       ]);
     }
+
+    async function uploadToCloudinary(file) {
+      if (!file) return "";
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, { method: "POST", body: fd });
+      const data = await res.json();
+      return data.secure_url || "";
+    }
+
+    document.getElementById("saveThemeBtn").onclick = async () => {
+      const theme = document.getElementById("themeSelect").value;
+      const bgFile = document.getElementById("bgFileInput").files[0];
+      let bgUrl = document.getElementById("bgUrlInput").value.trim();
+      const msg = document.getElementById("themeMsg");
+
+      if (bgFile) {
+        msg.textContent = "Background photo upload ho raha hai...";
+        const uploaded = await uploadToCloudinary(bgFile);
+        if (uploaded) {
+          bgUrl = uploaded;
+          document.getElementById("bgUrlInput").value = uploaded;
+          document.getElementById("bgFileInput").value = "";
+        }
+      }
+
+      localStorage.setItem("hms_theme", theme);
+      if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
+      else localStorage.removeItem("hms_bg_url");
+
+      window.__hmsApplyAppearance();
+      msg.textContent = "Background aur theme save ho gaya!";
+    };
+
+    document.getElementById("resetThemeBtn").onclick = () => {
+      localStorage.removeItem("hms_theme");
+      localStorage.removeItem("hms_bg_url");
+      document.getElementById("bgFileInput").value = "";
+      window.__hmsApplyAppearance();
+      document.getElementById("themeMsg").textContent = "Default theme wapas set ho gaya.";
+    };
 
     function applyRoleUI(email) {
       document.getElementById("userInfo").textContent = `${email} • Role: ${activeRole.toUpperCase()}`;
@@ -420,157 +528,4 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           rollNumber: payload.rollNumber || "",
           createdBy: auth.currentUser.email,
           createdAt: serverTimestamp()
-        });
-        await signOut(secondaryAuth);
-        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${payload.email} (UID: ${cred.user.uid})`;
-      } catch (e) {
-        msgEl.textContent = e.message;
-      }
-    }
-
-    document.getElementById("createTeacherBtn").onclick = () => {
-      const name = document.getElementById("tName").value.trim();
-      const subjectOrClass = document.getElementById("tSubjectClass").value.trim();
-      const email = document.getElementById("tEmail").value.trim().toLowerCase();
-      const password = document.getElementById("tPassword").value;
-      const msg = document.getElementById("teacherMsg");
-      if (!name || !email || password.length < 6) {
-        msg.textContent = "Name, valid email aur kam se kam 6-character password daalein.";
-        return;
-      }
-      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg);
-    };
-
-    document.getElementById("createStudentBtn").onclick = () => {
-      const name = document.getElementById("sName").value.trim();
-      const className = document.getElementById("sClass").value.trim();
-      const rollNumber = document.getElementById("sRoll").value.trim();
-      const email = document.getElementById("sEmail").value.trim().toLowerCase();
-      const password = document.getElementById("sPassword").value;
-      const msg = document.getElementById("studentMsg");
-      if (!name || !className || !email || password.length < 6) {
-        msg.textContent = "Name, class, valid email aur kam se kam 6-character password daalein.";
-        return;
-      }
-      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg);
-    };
-
-    async function uploadToCloudinary(file) {
-      if (!file) return "";
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, { method: "POST", body: fd });
-      const data = await res.json();
-      return data.secure_url || "";
-    }
-
-    document.getElementById("publishBtn").onclick = async () => {
-      const colName = collectionSelect.value;
-      const title = document.getElementById("title").value.trim();
-      const details = document.getElementById("details").value.trim();
-      const cls = postClass.value.trim();
-      const studentUid = postStudentUid.value.trim();
-      const file = document.getElementById("fileInput").files[0];
-      const msg = document.getElementById("postMsg");
-
-      if (!title || !details) { msg.textContent = "Title aur details zaroori hain."; return; }
-      if (colName === "student_records" && !studentUid) { msg.textContent = "Student UID zaroori hai."; return; }
-      if (CLASS_LOCKED.includes(colName) && !cls) { msg.textContent = "Class (e.g. 8th) zaroori hai."; return; }
-
-      msg.textContent = "Publishing...";
-      const fileUrl = await uploadToCloudinary(file);
-      const docData = { title, details, fileUrl, postedBy: auth.currentUser.email, role: activeRole, createdAt: serverTimestamp() };
-      if (cls) docData.className = cls;
-      if (studentUid) docData.studentUid = studentUid;
-      await addDoc(collection(db, colName), docData);
-
-      document.getElementById("title").value = "";
-      document.getElementById("details").value = "";
-      document.getElementById("fileInput").value = "";
-      msg.textContent = `${colName} mein live update ho gaya!`;
-    };
-
-    function renderFeed() {
-      const isStaff = activeRole === "principal" || activeRole === "teacher";
-      const userClass = String(activeProfile.className || "").trim().toLowerCase();
-      const term = isStaff ? filterClass.value.trim().toLowerCase() : userClass;
-
-      const rows = latestDocs.filter(d => {
-        if (viewCollection.value === "Notices") return true;
-        const itemClass = String(d.className || "").trim().toLowerCase();
-        if (!isStaff) return userClass && itemClass === userClass;
-        return term ? itemClass.includes(term) : true;
-      });
-
-      feedList.innerHTML = rows.length
-        ? rows.map(d => `<div class="item"><strong>${d.title || "Update"}</strong>${d.className ? `<span class="badge">${d.className}</span>` : ""}<p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
-        : "<p>Abhi koi record nahi hai.</p>";
-    }
-
-    function listenCollection(colName) {
-      if (unsubscribeFeed) unsubscribeFeed();
-      const q = query(collection(db, colName), orderBy("createdAt", "desc"), limit(30));
-      unsubscribeFeed = onSnapshot(q, (snap) => {
-        latestDocs = snap.docs.map(s => s.data());
-        renderFeed();
-      }, () => {
-        feedList.innerHTML = "<p>Updates load nahi ho sake.</p>";
-      });
-    }
-
-    function listenPrivateRecords(uid) {
-      if (unsubscribePrivate) unsubscribePrivate();
-      const q = query(collection(db, "student_records"), where("studentUid", "==", uid));
-      unsubscribePrivate = onSnapshot(q, (snap) => {
-        privateList.innerHTML = snap.empty
-          ? "<p>Abhi koi personal record nahi hai.</p>"
-          : snap.docs.map(s => {
-              const d = s.data();
-              return `<div class="item"><strong>${d.title || "Record"}</strong><p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`;
-            }).join("");
-      }, () => {
-        privateList.innerHTML = "<p>Private records load nahi ho sake.</p>";
-      });
-    }
-
-    viewCollection.onchange = () => listenCollection(viewCollection.value);
-    filterClass.oninput = renderFeed;
-
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        activeProfile = {};
-        dashBox.classList.add("hidden");
-        welcomeScreen.classList.remove("hidden");
-        return;
-      }
-
-      loginBox.classList.add("hidden");
-      loginBox.style.display = "none";
-      welcomeScreen.classList.add("hidden");
-      dashBox.classList.remove("hidden");
-
-      const email = (user.email || "").toLowerCase();
-      activeProfile = {};
-      activeRole = email === "principal@hms.edu" ? "principal" : "student";
-      applyRoleUI(email);
-      listenCollection(viewCollection.value);
-
-      try {
-        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 2500);
-        if (snap.exists()) {
-          activeProfile = snap.data();
-          activeRole = String(activeProfile.role || activeRole).trim().toLowerCase();
-        }
-      } catch (_) {}
-
-      applyRoleUI(email);
-      renderFeed();
-    });
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-  </script>
-</body>
-</html>
+        
