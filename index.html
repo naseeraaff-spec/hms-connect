@@ -348,7 +348,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       return VALID_ROLES.has(r) ? r : fallback;
     }
 
-    function withTimeout(promise, ms = 15000) {
+    function withTimeout(promise, ms = 8000) {
       return Promise.race([
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error("Request timeout")), ms))
@@ -401,23 +401,23 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     async function resolveRoleAndProfile(user) {
       const email = (user.email || "").toLowerCase();
       if (email === "principal@hms.edu") {
-        return { role: "principal", profile: { email, role: "principal" }, source: "principal-email" };
+        return { role: "principal", profile: { email, role: "principal" } };
       }
 
-      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 12000);
+      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 8000);
       if (uidSnap.exists()) {
         const d = uidSnap.data() || {};
-        return { role: normalizeRole(d.role, "student"), profile: d, source: "uid" };
+        return { role: normalizeRole(d.role, "student"), profile: d };
       }
 
       const q = query(collection(db, "users"), where("email", "==", email), limit(1));
-      const emailSnap = await withTimeout(getDocs(q), 12000);
+      const emailSnap = await withTimeout(getDocs(q), 8000);
       if (!emailSnap.empty) {
         const d = emailSnap.docs[0].data() || {};
-        return { role: normalizeRole(d.role, "student"), profile: d, source: "email" };
+        return { role: normalizeRole(d.role, "student"), profile: d };
       }
 
-      return { role: "student", profile: { email, role: "student" }, source: "default-student" };
+      return { role: "student", profile: { email, role: "student" } };
     }
 
     function applyRoleUI(email, selectedRole) {
@@ -431,7 +431,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
       const isMismatch = selectedRole && VALID_ROLES.has(selectedRole) && selectedRole !== activeRole;
       if (isMismatch) {
-        mismatchBanner.textContent = `Role mismatch: Aapne "${selectedRole.toUpperCase()}" login chuna tha, lekin yeh account Firestore mein "${activeRole.toUpperCase()}" hai. Kripya Logout karke sahi login chunein.`;
+        mismatchBanner.textContent = `Role mismatch: Aapne "${selectedRole.toUpperCase()}" login chuna tha, lekin yeh account "${activeRole.toUpperCase()}" hai. Logout karke sahi login chunein.`;
         mismatchBanner.classList.remove("hidden");
       } else {
         mismatchBanner.textContent = "";
@@ -466,7 +466,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       btn.disabled = true;
       msg.textContent = "Signing in...";
       try {
-        await withTimeout(signInWithEmailAndPassword(auth, email, password), 20000);
+        await withTimeout(signInWithEmailAndPassword(auth, email, password), 12000);
       } catch (e) {
         msg.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Login failed");
       } finally {
@@ -508,12 +508,12 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msg.textContent = "Saving for all users...";
         await withTimeout(setDoc(doc(db, "settings", "appearance"), {
           theme, bgUrl, updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp()
-        }, { merge: true }), 20000);
+        }, { merge: true }), 10000);
         window.__hmsApplyAppearance({ theme, bgUrl });
         msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
       } catch (e) {
         window.__hmsApplyAppearance({ theme, bgUrl });
-        msg.textContent = `Firestore save error (Rules check karein): ${e.code || e.message}`;
+        msg.textContent = `Save error: ${e.code || e.message}`;
       } finally {
         btn.disabled = false;
       }
@@ -526,7 +526,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       try {
         await withTimeout(setDoc(doc(db, "settings", "appearance"), {
           theme: "default", bgUrl: "", updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp()
-        }, { merge: true }), 20000);
+        }, { merge: true }), 10000);
         window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
         msg.textContent = "Default theme set ho gaya.";
       } catch (e) {
@@ -539,23 +539,36 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       const cleanEmail = payload.email.trim().toLowerCase();
       let createdUser = null;
       try {
-        msgEl.textContent = "Creating Auth account...";
-        const cred = await withTimeout(createUserWithEmailAndPassword(secondaryAuth, cleanEmail, payload.password), 25000);
+        msgEl.textContent = "Creating account...";
+        const cred = await withTimeout(
+          createUserWithEmailAndPassword(secondaryAuth, cleanEmail, payload.password),
+          8000
+        );
         createdUser = cred.user;
-        msgEl.textContent = "Saving Firestore profile...";
-        await withTimeout(setDoc(doc(db, "users", cred.user.uid), {
-          name: payload.name, email: cleanEmail, role: payload.role,
-          className: payload.className || "", subjectOrClass: payload.subjectOrClass || "",
-          rollNumber: payload.rollNumber || "", createdBy: auth.currentUser?.email || "", createdAt: serverTimestamp()
-        }), 20000);
-        await signOut(secondaryAuth).catch(() => {});
+
+        msgEl.textContent = "Saving profile...";
+        await withTimeout(
+          setDoc(doc(db, "users", cred.user.uid), {
+            name: payload.name,
+            email: cleanEmail,
+            role: payload.role,
+            className: payload.className || "",
+            subjectOrClass: payload.subjectOrClass || "",
+            rollNumber: payload.rollNumber || "",
+            createdBy: auth.currentUser?.email || "",
+            createdAt: serverTimestamp()
+          }),
+          8000
+        );
+
+        signOut(secondaryAuth).catch(() => {});
         msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${cleanEmail}`;
       } catch (e) {
-        await signOut(secondaryAuth).catch(() => {});
+        signOut(secondaryAuth).catch(() => {});
         if (e.code === "auth/email-already-in-use") {
-          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai. Naya email use karein.`;
+          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai.`;
         } else if (createdUser) {
-          msgEl.textContent = `Auth ban gaya par profile save nahi hua (${e.code || e.message}). Rules/network check karein.`;
+          msgEl.textContent = `Auth ban gaya, par profile save nahi hua (${e.code || e.message}).`;
         } else {
           msgEl.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Create failed");
         }
@@ -612,7 +625,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         const docData = { title, details, fileUrl, postedBy: auth.currentUser.email, role: activeRole, createdAt: serverTimestamp() };
         if (cls) docData.className = cls;
         if (studentUid) docData.studentUid = studentUid;
-        await withTimeout(addDoc(collection(db, colName), docData), 20000);
+        await withTimeout(addDoc(collection(db, colName), docData), 10000);
         document.getElementById("title").value = "";
         document.getElementById("details").value = "";
         document.getElementById("fileInput").value = "";
