@@ -325,7 +325,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       };
       window.__hmsApplyAppearance();
 
-      window.__hmsSelectedRole = "student";
+      window.__hmsSelectedRole = "";
       function openRole(role) {
         window.__hmsSelectedRole = role;
         document.querySelectorAll(".role-btn").forEach((b) => {
@@ -469,7 +469,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
       } catch (e) {
         window.__hmsApplyAppearance({ theme, bgUrl });
-        msg.textContent = `Firestore save error (${e.message}). Local preview apply ho gaya; Firestore rules check karein.`;
+        msg.textContent = `Firestore save error (${e.message}). Local preview apply ho gaya; rules publish check karein.`;
       } finally {
         btn.disabled = false;
       }
@@ -551,6 +551,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     };
 
     document.getElementById("logoutBtn").onclick = async () => {
+      window.__hmsSelectedRole = "";
       if (unsubscribeFeed) unsubscribeFeed();
       if (unsubscribePrivate) unsubscribePrivate();
       await signOut(auth);
@@ -704,6 +705,14 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       } catch (_) {}
 
       if (token !== authCheckToken) return;
+
+      const selectedRole = window.__hmsSelectedRole;
+      if (selectedRole && profileRole !== selectedRole) {
+        await signOut(auth);
+        document.getElementById("authMsg").textContent = `Yeh account "${profileRole.toUpperCase()}" ke liye hai. Sahi login button chunein.`;
+        return;
+      }
+
       activeRole = profileRole;
 
       loginBox.classList.add("hidden");
