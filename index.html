@@ -71,6 +71,7 @@
     .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary); font-weight: 600; }
     .err { color: #dc2626; }
     .hidden { display: none; }
+    .uid-pill { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -167,6 +168,14 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         </div>
         <button id="createStudentBtn" class="primary" type="button">Create Student Login</button>
         <p id="studentMsg" class="msg"></p>
+      </div>
+
+      <div id="studentDirectoryCard" class="card hidden">
+        <div class="row" style="align-items:center;">
+          <h3 style="margin:0;">Students Directory (UIDs for Private Records)</h3>
+          <button id="refreshStudentsBtn" class="ghost" type="button" style="max-width:160px;">Refresh List</button>
+        </div>
+        <div id="studentDirectoryList"><p style="color:var(--muted);">Loading students...</p></div>
       </div>
 
       <div id="postCard" class="card hidden">
@@ -343,6 +352,17 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       }
     })();
 
+    const secondaryDb = (() => {
+      try {
+        return initializeFirestore(secondaryApp, {
+          experimentalForceLongPolling: true,
+          useFetchStreams: false
+        });
+      } catch (_) {
+        return getFirestore(secondaryApp);
+      }
+    })();
+
     let activeRole = "student";
     let activeProfile = {};
     let unsubscribeFeed = null;
@@ -358,6 +378,8 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const appearanceCard = document.getElementById("appearanceCard");
     const createTeacherCard = document.getElementById("createTeacherCard");
     const createStudentCard = document.getElementById("createStudentCard");
+    const studentDirectoryCard = document.getElementById("studentDirectoryCard");
+    const studentDirectoryList = document.getElementById("studentDirectoryList");
     const postCard = document.getElementById("postCard");
     const collectionSelect = document.getElementById("collectionSelect");
     const postClass = document.getElementById("postClass");
@@ -448,357 +470,4 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       const emailSnap = await withTimeout(getDocs(q), 15000);
       if (!emailSnap.empty) {
         const d = emailSnap.docs[0].data() || {};
-        return { role: normalizeRole(d.role, "student"), profile: d };
-      }
-
-      return { role: "student", profile: { email, role: "student" } };
-    }
-
-    function applyRoleUI(email, selectedRole) {
-      document.getElementById("userInfo").textContent = `${email} • Role: ${activeRole.toUpperCase()}`;
-      const meta = [];
-      if (activeProfile.name) meta.push(activeProfile.name);
-      if (activeProfile.className) meta.push(`Class: ${activeProfile.className}`);
-      if (activeProfile.rollNumber) meta.push(`Roll: ${activeProfile.rollNumber}`);
-      if (activeProfile.subjectOrClass) meta.push(activeProfile.subjectOrClass);
-      document.getElementById("userMeta").textContent = meta.join(" • ");
-
-      const isMismatch = selectedRole && VALID_ROLES.has(selectedRole) && selectedRole !== activeRole;
-      if (isMismatch) {
-        mismatchBanner.textContent = `Role mismatch: Aapne "${selectedRole.toUpperCase()}" login chuna tha, lekin yeh account "${activeRole.toUpperCase()}" hai. Logout karke sahi login chunein.`;
-        mismatchBanner.classList.remove("hidden");
-      } else {
-        mismatchBanner.textContent = "";
-        mismatchBanner.classList.add("hidden");
-      }
-
-      const isPrincipal = activeRole === "principal";
-      const isStaff = isPrincipal || activeRole === "teacher";
-      appearanceCard.classList.toggle("hidden", !isPrincipal);
-      createTeacherCard.classList.toggle("hidden", !isPrincipal);
-      createStudentCard.classList.toggle("hidden", activeRole !== "teacher");
-      postCard.classList.toggle("hidden", !isStaff);
-
-      if (!isStaff) {
-        filterClass.classList.add("hidden");
-        filterClass.value = activeProfile.className || "";
-        privateCard.classList.remove("hidden");
-        if (auth.currentUser) listenPrivateRecords(auth.currentUser.uid);
-      } else {
-        filterClass.classList.remove("hidden");
-        privateCard.classList.add("hidden");
-        privateList.innerHTML = "";
-      }
-    }
-
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim().toLowerCase();
-      const password = document.getElementById("password").value;
-      const msg = document.getElementById("authMsg");
-      const btn = document.getElementById("loginBtn");
-      if (!email || !password) { msg.textContent = "Email aur password dono daalein."; return; }
-      btn.disabled = true;
-      msg.textContent = "Signing in...";
-      try {
-        await withTimeout(signInWithEmailAndPassword(auth, email, password), 15000);
-      } catch (e) {
-        msg.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Login failed");
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    document.getElementById("logoutBtn").onclick = async () => {
-      const uid = auth.currentUser?.uid;
-      if (uid) {
-        try { sessionStorage.removeItem(`hms_profile_${uid}`); } catch (_) {}
-      }
-      window.__hmsSelectedRole = "";
-      sessionStorage.removeItem("hms_selected_role");
-      activeRole = "student";
-      activeProfile = {};
-      if (unsubscribeFeed) { unsubscribeFeed(); unsubscribeFeed = null; }
-      if (unsubscribePrivate) { unsubscribePrivate(); unsubscribePrivate = null; }
-      await signOut(auth);
-      loginBox.classList.add("hidden");
-      loginBox.style.display = "none";
-    };
-
-    document.getElementById("saveThemeBtn").onclick = async () => {
-      if (activeRole !== "principal") return;
-      const btn = document.getElementById("saveThemeBtn");
-      const theme = document.getElementById("themeSelect").value;
-      const bgFile = document.getElementById("bgFileInput").files[0];
-      let bgUrl = document.getElementById("bgUrlInput").value.trim();
-      const msg = document.getElementById("themeMsg");
-      btn.disabled = true;
-      try {
-        if (bgFile) {
-          msg.textContent = "Uploading photo...";
-          bgUrl = await uploadToCloudinary(bgFile);
-          document.getElementById("bgUrlInput").value = bgUrl;
-          document.getElementById("bgFileInput").value = "";
-        }
-        msg.textContent = "Saving for all users...";
-        await withTimeout(setDoc(doc(db, "settings", "appearance"), {
-          theme, bgUrl, updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp()
-        }, { merge: true }), 20000);
-        window.__hmsApplyAppearance({ theme, bgUrl });
-        msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
-      } catch (e) {
-        window.__hmsApplyAppearance({ theme, bgUrl });
-        msg.textContent = `Save error: ${e.code || e.message}`;
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    document.getElementById("resetThemeBtn").onclick = async () => {
-      if (activeRole !== "principal") return;
-      const msg = document.getElementById("themeMsg");
-      document.getElementById("bgFileInput").value = "";
-      try {
-        await withTimeout(setDoc(doc(db, "settings", "appearance"), {
-          theme: "default", bgUrl: "", updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp()
-        }, { merge: true }), 20000);
-        window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
-        msg.textContent = "Default theme set ho gaya.";
-      } catch (e) {
-        msg.textContent = `Reset error: ${e.code || e.message}`;
-      }
-    };
-
-    async function saveUserProfileWithToken(uid, idToken, profileDoc) {
-      const projectId = firebaseConfig.projectId;
-      const baseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
-      const url = `${baseUrl}?currentDocument.exists=false`;
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
-
-      try {
-        const res = await fetch(url, {
-          method: "PATCH",
-          signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${idToken}`
-          },
-          body: JSON.stringify({
-            fields: {
-              name: { stringValue: profileDoc.name || "" },
-              email: { stringValue: profileDoc.email || "" },
-              role: { stringValue: profileDoc.role || "student" },
-              className: { stringValue: profileDoc.className || "" },
-              subjectOrClass: { stringValue: profileDoc.subjectOrClass || "" },
-              rollNumber: { stringValue: profileDoc.rollNumber || "" },
-              createdBy: { stringValue: profileDoc.createdBy || "" },
-              createdAt: { timestampValue: new Date().toISOString() }
-            }
-          })
-        });
-
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(`REST ${res.status}: ${text}`);
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") {
-          throw new Error("Profile save timeout (15s)");
-        }
-        throw err;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function createManagedUser(payload, msgEl, btnEl) {
-      btnEl.disabled = true;
-      const cleanEmail = payload.email.trim().toLowerCase();
-      let createdUser = null;
-      try {
-        msgEl.textContent = "Creating account...";
-        const cred = await withTimeout(
-          createUserWithEmailAndPassword(secondaryAuth, cleanEmail, payload.password),
-          20000
-        );
-        createdUser = cred.user;
-        const idToken = await cred.user.getIdToken(true);
-
-        msgEl.textContent = "Saving Firestore profile...";
-        const profileDoc = {
-          name: payload.name,
-          email: cleanEmail,
-          role: payload.role,
-          className: payload.className || "",
-          subjectOrClass: payload.subjectOrClass || "",
-          rollNumber: payload.rollNumber || "",
-          createdBy: (auth.currentUser?.email || "").toLowerCase()
-        };
-
-        try {
-          await saveUserProfileWithToken(cred.user.uid, idToken, profileDoc);
-        } catch (restErr) {
-          try {
-            await withTimeout(
-              setDoc(doc(db, "users", cred.user.uid), { ...profileDoc, createdAt: serverTimestamp() }),
-              15000
-            );
-          } catch (sdkErr) {
-            throw new Error(`${restErr.message} | SDK fallback: ${sdkErr.code || sdkErr.message}`);
-          }
-        }
-
-        await signOut(secondaryAuth).catch(() => {});
-        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${cleanEmail}`;
-      } catch (e) {
-        await signOut(secondaryAuth).catch(() => {});
-        if (e.code === "auth/email-already-in-use") {
-          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai. Naya email use karein.`;
-        } else if (createdUser) {
-          msgEl.textContent = `Auth ban gaya (${createdUser.uid}), par profile save nahi hua: ${e.code || ""} ${e.message || ""}`;
-        } else {
-          msgEl.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Create failed");
-        }
-      } finally {
-        btnEl.disabled = false;
-      }
-    }
-
-    document.getElementById("createTeacherBtn").onclick = () => {
-      const btn = document.getElementById("createTeacherBtn");
-      const name = document.getElementById("tName").value.trim();
-      const subjectOrClass = document.getElementById("tSubjectClass").value.trim();
-      const email = document.getElementById("tEmail").value.trim().toLowerCase();
-      const password = document.getElementById("tPassword").value;
-      const msg = document.getElementById("teacherMsg");
-      if (!name || !email || password.length < 6) { msg.textContent = "Name, email aur min 6-char password daalein."; return; }
-      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg, btn);
-    };
-
-    document.getElementById("createStudentBtn").onclick = () => {
-      const btn = document.getElementById("createStudentBtn");
-      const name = document.getElementById("sName").value.trim();
-      const className = document.getElementById("sClass").value.trim();
-      const rollNumber = document.getElementById("sRoll").value.trim();
-      const email = document.getElementById("sEmail").value.trim().toLowerCase();
-      const password = document.getElementById("sPassword").value;
-      const msg = document.getElementById("studentMsg");
-      if (!name || !className || !email || password.length < 6) { msg.textContent = "Name, class, email aur min 6-char password daalein."; return; }
-      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg, btn);
-    };
-
-    collectionSelect.onchange = () => {
-      const val = collectionSelect.value;
-      postStudentUid.classList.toggle("hidden", val !== "student_records");
-      postClass.classList.toggle("hidden", val === "Notices");
-    };
-
-    document.getElementById("publishBtn").onclick = async () => {
-      const btn = document.getElementById("publishBtn");
-      const colName = collectionSelect.value;
-      const title = document.getElementById("title").value.trim();
-      const details = document.getElementById("details").value.trim();
-      const cls = postClass.value.trim();
-      const studentUid = postStudentUid.value.trim();
-      const file = document.getElementById("fileInput").files[0];
-      const msg = document.getElementById("postMsg");
-      if (!title || !details) { msg.textContent = "Title aur details zaroori hain."; return; }
-      if (colName === "student_records" && !studentUid) { msg.textContent = "Student UID zaroori hai."; return; }
-      if (CLASS_LOCKED.includes(colName) && !cls) { msg.textContent = "Class zaroori hai."; return; }
-      btn.disabled = true;
-      msg.textContent = "Publishing...";
-      try {
-        const fileUrl = await uploadToCloudinary(file);
-        const docData = { title, details, fileUrl, postedBy: auth.currentUser.email, role: activeRole, createdAt: serverTimestamp() };
-        if (cls) docData.className = cls;
-        if (studentUid) docData.studentUid = studentUid;
-        await withTimeout(addDoc(collection(db, colName), docData), 20000);
-        document.getElementById("title").value = "";
-        document.getElementById("details").value = "";
-        document.getElementById("fileInput").value = "";
-        msg.textContent = `${colName} mein live update ho gaya!`;
-      } catch (e) {
-        msg.textContent = e.message || "Publish failed";
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    function renderFeed() {
-      const isStaff = activeRole === "principal" || activeRole === "teacher";
-      const userClass = String(activeProfile.className || "").trim().toLowerCase();
-      const term = isStaff ? filterClass.value.trim().toLowerCase() : userClass;
-      const rows = latestDocs.filter(d => {
-        if (viewCollection.value === "Notices") return true;
-        const itemClass = String(d.className || "").trim().toLowerCase();
-        if (!isStaff) return userClass && itemClass === userClass;
-        return term ? itemClass.includes(term) : true;
-      });
-      feedList.innerHTML = rows.length
-        ? rows.map(d => `<div class="item"><strong>${escapeHtml(d.title || "Update")}</strong>${d.className ? `<span class="badge">${escapeHtml(d.className)}</span>` : ""}<p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
-        : "<p>Abhi koi record nahi hai.</p>";
-    }
-
-    function listenCollection(colName) {
-      if (unsubscribeFeed) unsubscribeFeed();
-      const q = query(collection(db, colName), orderBy("createdAt", "desc"), limit(30));
-      unsubscribeFeed = onSnapshot(q, (snap) => { latestDocs = snap.docs.map(s => s.data()); renderFeed(); }, () => { feedList.innerHTML = "<p>Updates load nahi ho sake.</p>"; });
-    }
-
-    function listenPrivateRecords(uid) {
-      if (unsubscribePrivate) unsubscribePrivate();
-      const q = query(collection(db, "student_records"), where("studentUid", "==", uid));
-      unsubscribePrivate = onSnapshot(q, (snap) => {
-        privateList.innerHTML = snap.empty
-          ? "<p>Abhi koi personal record nahi hai.</p>"
-          : snap.docs.map(s => { const d = s.data(); return `<div class="item"><strong>${escapeHtml(d.title || "Record")}</strong><p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`; }).join("");
-      }, () => { privateList.innerHTML = "<p>Private records load nahi ho sake.</p>"; });
-    }
-
-    viewCollection.onchange = () => listenCollection(viewCollection.value);
-    filterClass.oninput = renderFeed;
-
-    onAuthStateChanged(auth, async (user) => {
-      const token = ++authToken;
-      if (!user) {
-        activeProfile = {}; activeRole = "student";
-        appearanceCard.classList.add("hidden"); privateCard.classList.add("hidden");
-        mismatchBanner.classList.add("hidden");
-        dashBox.classList.add("hidden"); welcomeScreen.classList.remove("hidden");
-        return;
-      }
-
-      const email = (user.email || "").toLowerCase();
-      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "");
-
-      const cached = readCachedProfile(user.uid);
-      if (cached && cached.email === email) {
-        activeRole = email === "principal@hms.edu" ? "principal" : normalizeRole(cached.role, "student");
-        activeProfile = cached;
-      } else {
-        activeRole = email === "principal@hms.edu" ? "principal" : "student";
-        activeProfile = { email, role: activeRole };
-      }
-
-      loginBox.classList.add("hidden"); loginBox.style.display = "none";
-      welcomeScreen.classList.add("hidden"); dashBox.classList.remove("hidden");
-      applyRoleUI(email, selectedRole);
-      listenAppearance();
-      listenCollection(viewCollection.value);
-
-      try {
-        const resolved = await resolveRoleAndProfile(user);
-        if (token !== authToken) return;
-        activeRole = normalizeRole(resolved.role, "student");
-        activeProfile = resolved.profile || { email, role: activeRole };
-        writeCachedProfile(user.uid, { ...activeProfile, email, role: activeRole });
-        applyRoleUI(email, selectedRole);
-        renderFeed();
-      } catch (_) {}
-    });
-
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-  </script>
-</body>
-</html>
+        return { role: normalizeRole(d.role, "student
