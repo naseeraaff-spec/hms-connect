@@ -534,6 +534,35 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       }
     };
 
+    async function writeUserProfileRest(uid, payload, creatorEmail) {
+      const idToken = await auth.currentUser.getIdToken();
+      const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+      const body = {
+        fields: {
+          name: { stringValue: payload.name },
+          email: { stringValue: payload.email },
+          role: { stringValue: payload.role },
+          className: { stringValue: payload.className || "" },
+          subjectOrClass: { stringValue: payload.subjectOrClass || "" },
+          rollNumber: { stringValue: payload.rollNumber || "" },
+          createdBy: { stringValue: creatorEmail || "" },
+          createdAt: { timestampValue: new Date().toISOString() }
+        }
+      };
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`REST ${res.status}: ${errText.slice(0, 140)}`);
+      }
+    }
+
     async function createManagedUser(payload, msgEl, btnEl) {
       btnEl.disabled = true;
       const cleanEmail = payload.email.trim().toLowerCase();
@@ -542,33 +571,36 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msgEl.textContent = "Creating account...";
         const cred = await withTimeout(
           createUserWithEmailAndPassword(secondaryAuth, cleanEmail, payload.password),
-          8000
+          10000
         );
         createdUser = cred.user;
 
-        msgEl.textContent = "Saving profile...";
-        await withTimeout(
-          setDoc(doc(db, "users", cred.user.uid), {
-            name: payload.name,
-            email: cleanEmail,
-            role: payload.role,
-            className: payload.className || "",
-            subjectOrClass: payload.subjectOrClass || "",
-            rollNumber: payload.rollNumber || "",
-            createdBy: auth.currentUser?.email || "",
-            createdAt: serverTimestamp()
-          }),
-          8000
-        );
+        msgEl.textContent = "Saving Firestore profile...";
+        const profileDoc = {
+          name: payload.name,
+          email: cleanEmail,
+          role: payload.role,
+          className: payload.className || "",
+          subjectOrClass: payload.subjectOrClass || "",
+          rollNumber: payload.rollNumber || "",
+          createdBy: auth.currentUser?.email || "",
+          createdAt: serverTimestamp()
+        };
+
+        try {
+          await withTimeout(setDoc(doc(db, "users", cred.user.uid), profileDoc), 6000);
+        } catch (_) {
+          await writeUserProfileRest(cred.user.uid, { ...payload, email: cleanEmail }, auth.currentUser?.email);
+        }
 
         signOut(secondaryAuth).catch(() => {});
         msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${cleanEmail}`;
       } catch (e) {
         signOut(secondaryAuth).catch(() => {});
         if (e.code === "auth/email-already-in-use") {
-          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai.`;
+          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai. Naya email use karein.`;
         } else if (createdUser) {
-          msgEl.textContent = `Auth ban gaya, par profile save nahi hua (${e.code || e.message}).`;
+          msgEl.textContent = `Auth ban gaya (${createdUser.uid}), par profile save nahi hua: ${e.message}`;
         } else {
           msgEl.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Create failed");
         }
