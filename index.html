@@ -36,7 +36,8 @@
     .wrap { max-width: 860px; margin: 18px auto 40px; padding: 0 14px; }
     .hero {
       position: relative; border-radius: 16px; overflow: hidden; min-height: 235px;
-      background: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), var(--hero-bg) center 45% / cover no-repeat;
+      background-image: linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), var(--hero-bg);
+      background-size: cover; background-position: center 45%; background-repeat: no-repeat;
       color: #fff; padding: 24px 20px; display: flex; flex-direction: column; justify-content: flex-end;
       box-shadow: 0 10px 25px rgba(15,23,42,.18); margin-bottom: 16px;
     }
@@ -68,13 +69,14 @@
     .item { border-left: 4px solid var(--primary); padding: 12px 14px; background: rgba(148,163,184,.12); border-radius: 8px; margin-top: 10px; }
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; margin-left: 6px; }
     .msg { font-size: 13.5px; margin-top: 8px; color: var(--primary); font-weight: 600; }
+    .err { color: #dc2626; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div id="welcomeScreen">
-      <div class="hero">
+      <div class="hero" id="heroBanner">
         <h1>HMS Connect</h1>
         <p>Hanfia Model School, Hariwatnoo — Official Student &amp; Parent Portal</p>
       </div>
@@ -112,6 +114,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           </div>
           <div style="flex:0 0 140px;"><button id="logoutBtn" class="secondary" type="button">Logout</button></div>
         </div>
+        <div id="mismatchBanner" class="msg err hidden" style="margin-top:10px;"></div>
       </div>
 
       <div id="appearanceCard" class="card hidden">
@@ -209,19 +212,41 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
   <script>
     (function () {
       const THEME_CLASSES = ["theme-emerald", "theme-teal", "theme-gold", "theme-dark"];
+      function safeCssUrl(url) {
+        const clean = String(url || "").trim();
+        if (!clean) return "";
+        if (/^https?:\/\//i.test(clean) || /^\.?\//i.test(clean)) {
+          return clean.replace(/"/g, "%22");
+        }
+        return "";
+      }
+
       window.__hmsApplyAppearance = function (config) {
         const theme = (config && config.theme) || localStorage.getItem("hms_theme") || "default";
-        const bgUrl = (config && Object.prototype.hasOwnProperty.call(config, "bgUrl") ? config.bgUrl : localStorage.getItem("hms_bg_url")) || "";
+        const rawBg = (config && Object.prototype.hasOwnProperty.call(config, "bgUrl") ? config.bgUrl : localStorage.getItem("hms_bg_url")) || "";
+        const bgUrl = safeCssUrl(rawBg);
+
         document.body.classList.remove(...THEME_CLASSES);
         if (theme !== "default") document.body.classList.add(theme);
-        document.documentElement.style.setProperty("--hero-bg", bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')");
-        document.documentElement.style.setProperty(
-          "--app-bg-img",
-          bgUrl ? `linear-gradient(180deg, rgba(15,23,42,.55) 0%, rgba(15,23,42,.72) 100%), url("${bgUrl}")` : "none"
-        );
+
+        const heroCss = bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')";
+        const bodyCss = bgUrl
+          ? `linear-gradient(180deg, rgba(15,23,42,.55) 0%, rgba(15,23,42,.72) 100%), url("${bgUrl}")`
+          : "none";
+
+        document.documentElement.style.setProperty("--hero-bg", heroCss);
+        document.documentElement.style.setProperty("--app-bg-img", bodyCss);
+
+        const heroEl = document.getElementById("heroBanner");
+        if (heroEl) {
+          heroEl.style.backgroundImage = `linear-gradient(180deg, rgba(15,23,42,.35) 0%, rgba(15,23,42,.84) 100%), ${heroCss}`;
+        }
+        document.body.style.backgroundImage = bodyCss;
+
         localStorage.setItem("hms_theme", theme);
         if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
         else localStorage.removeItem("hms_bg_url");
+
         const sel = document.getElementById("themeSelect");
         const inp = document.getElementById("bgUrlInput");
         if (sel) sel.value = theme;
@@ -295,6 +320,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const welcomeScreen = document.getElementById("welcomeScreen");
     const loginBox = document.getElementById("loginBox");
     const dashBox = document.getElementById("dashBox");
+    const mismatchBanner = document.getElementById("mismatchBanner");
     const appearanceCard = document.getElementById("appearanceCard");
     const createTeacherCard = document.getElementById("createTeacherCard");
     const createStudentCard = document.getElementById("createStudentCard");
@@ -308,13 +334,47 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const privateCard = document.getElementById("privateCard");
     const privateList = document.getElementById("privateList");
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function normalizeRole(role, fallback = "student") {
       const r = String(role || "").trim().toLowerCase();
       return VALID_ROLES.has(r) ? r : fallback;
     }
 
-    function withTimeout(promise, ms = 10000) {
-      return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+    function withTimeout(promise, ms = 7000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Request timeout")), ms))
+      ]);
+    }
+
+    function readCachedProfile(uid) {
+      try {
+        const raw = sessionStorage.getItem(`hms_profile_${uid}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeCachedProfile(uid, profile) {
+      try {
+        sessionStorage.setItem(`hms_profile_${uid}`, JSON.stringify({
+          name: profile.name || "",
+          email: profile.email || "",
+          role: normalizeRole(profile.role, "student"),
+          className: profile.className || "",
+          rollNumber: profile.rollNumber || "",
+          subjectOrClass: profile.subjectOrClass || ""
+        }));
+      } catch (_) {}
     }
 
     async function uploadToCloudinary(file) {
@@ -340,29 +400,27 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
     async function resolveRoleAndProfile(user) {
       const email = (user.email || "").toLowerCase();
-      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "student");
-
       if (email === "principal@hms.edu") {
-        return { role: "principal", profile: { email, role: "principal" } };
+        return { role: "principal", profile: { email, role: "principal" }, source: "principal-email" };
       }
 
-      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 10000);
+      const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 7000);
       if (uidSnap.exists()) {
         const d = uidSnap.data() || {};
-        return { role: normalizeRole(d.role, selectedRole), profile: d };
+        return { role: normalizeRole(d.role, "student"), profile: d, source: "uid" };
       }
 
       const q = query(collection(db, "users"), where("email", "==", email), limit(1));
-      const emailSnap = await withTimeout(getDocs(q), 10000);
+      const emailSnap = await withTimeout(getDocs(q), 7000);
       if (!emailSnap.empty) {
         const d = emailSnap.docs[0].data() || {};
-        return { role: normalizeRole(d.role, selectedRole), profile: d };
+        return { role: normalizeRole(d.role, "student"), profile: d, source: "email" };
       }
 
-      return { role: selectedRole, profile: { email, role: selectedRole } };
+      return { role: "student", profile: { email, role: "student" }, source: "default-student" };
     }
 
-    function applyRoleUI(email) {
+    function applyRoleUI(email, selectedRole) {
       document.getElementById("userInfo").textContent = `${email} • Role: ${activeRole.toUpperCase()}`;
       const meta = [];
       if (activeProfile.name) meta.push(activeProfile.name);
@@ -370,6 +428,15 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       if (activeProfile.rollNumber) meta.push(`Roll: ${activeProfile.rollNumber}`);
       if (activeProfile.subjectOrClass) meta.push(activeProfile.subjectOrClass);
       document.getElementById("userMeta").textContent = meta.join(" • ");
+
+      const isMismatch = selectedRole && VALID_ROLES.has(selectedRole) && selectedRole !== activeRole;
+      if (isMismatch) {
+        mismatchBanner.textContent = `Role mismatch: Aapne "${selectedRole.toUpperCase()}" login chuna tha, lekin yeh account Firestore mein "${activeRole.toUpperCase()}" hai. Kripya Logout karke sahi login chunein.`;
+        mismatchBanner.classList.remove("hidden");
+      } else {
+        mismatchBanner.textContent = "";
+        mismatchBanner.classList.add("hidden");
+      }
 
       const isPrincipal = activeRole === "principal";
       const isStaff = isPrincipal || activeRole === "teacher";
@@ -408,6 +475,10 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     };
 
     document.getElementById("logoutBtn").onclick = async () => {
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        try { sessionStorage.removeItem(`hms_profile_${uid}`); } catch (_) {}
+      }
       window.__hmsSelectedRole = "";
       sessionStorage.removeItem("hms_selected_role");
       activeRole = "student";
@@ -442,7 +513,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
       } catch (e) {
         window.__hmsApplyAppearance({ theme, bgUrl });
-        msg.textContent = `Save error: ${e.message}`;
+        msg.textContent = `Firestore save error (Rules check karein): ${e.code || e.message}`;
       } finally {
         btn.disabled = false;
       }
@@ -459,7 +530,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
         msg.textContent = "Default theme set ho gaya.";
       } catch (e) {
-        msg.textContent = `Reset error: ${e.message}`;
+        msg.textContent = `Reset error: ${e.code || e.message}`;
       }
     };
 
@@ -558,7 +629,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         return term ? itemClass.includes(term) : true;
       });
       feedList.innerHTML = rows.length
-        ? rows.map(d => `<div class="item"><strong>${d.title || "Update"}</strong>${d.className ? `<span class="badge">${d.className}</span>` : ""}<p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
+        ? rows.map(d => `<div class="item"><strong>${escapeHtml(d.title || "Update")}</strong>${d.className ? `<span class="badge">${escapeHtml(d.className)}</span>` : ""}<p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
         : "<p>Abhi koi record nahi hai.</p>";
     }
 
@@ -574,7 +645,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       unsubscribePrivate = onSnapshot(q, (snap) => {
         privateList.innerHTML = snap.empty
           ? "<p>Abhi koi personal record nahi hai.</p>"
-          : snap.docs.map(s => { const d = s.data(); return `<div class="item"><strong>${d.title || "Record"}</strong><p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`; }).join("");
+          : snap.docs.map(s => { const d = s.data(); return `<div class="item"><strong>${escapeHtml(d.title || "Record")}</strong><p style="margin:6px 0;">${escapeHtml(d.details || "")}</p>${d.fileUrl ? `<a href="${escapeHtml(d.fileUrl)}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`; }).join("");
       }, () => { privateList.innerHTML = "<p>Private records load nahi ho sake.</p>"; });
     }
 
@@ -586,21 +657,39 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       if (!user) {
         activeProfile = {}; activeRole = "student";
         appearanceCard.classList.add("hidden"); privateCard.classList.add("hidden");
+        mismatchBanner.classList.add("hidden");
         dashBox.classList.add("hidden"); welcomeScreen.classList.remove("hidden");
         return;
       }
+
       const email = (user.email || "").toLowerCase();
-      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "student");
-      let resolved = { role: email === "principal@hms.edu" ? "principal" : selectedRole, profile: { email } };
-      try { resolved = await resolveRoleAndProfile(user); } catch (_) {}
-      if (token !== authToken) return;
-      activeRole = normalizeRole(resolved.role, "student");
-      activeProfile = resolved.profile || {};
+      const selectedRole = normalizeRole(window.__hmsSelectedRole || sessionStorage.getItem("hms_selected_role"), "");
+
+      // Instant paint from same-UID session cache (never elevates to staff without DB proof)
+      const cached = readCachedProfile(user.uid);
+      if (cached && cached.email === email) {
+        activeRole = email === "principal@hms.edu" ? "principal" : normalizeRole(cached.role, "student");
+        activeProfile = cached;
+      } else {
+        activeRole = email === "principal@hms.edu" ? "principal" : "student";
+        activeProfile = { email, role: activeRole };
+      }
+
       loginBox.classList.add("hidden"); loginBox.style.display = "none";
       welcomeScreen.classList.add("hidden"); dashBox.classList.remove("hidden");
+      applyRoleUI(email, selectedRole);
       listenAppearance();
-      applyRoleUI(email);
       listenCollection(viewCollection.value);
+
+      try {
+        const resolved = await resolveRoleAndProfile(user);
+        if (token !== authToken) return;
+        activeRole = normalizeRole(resolved.role, "student");
+        activeProfile = resolved.profile || { email, role: activeRole };
+        writeCachedProfile(user.uid, { ...activeProfile, email, role: activeRole });
+        applyRoleUI(email, selectedRole);
+        renderFeed();
+      } catch (_) {}
     });
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
