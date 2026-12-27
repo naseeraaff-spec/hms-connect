@@ -6,9 +6,6 @@
   <title>HMS Connect — Hanfia Model School Hariwatnoo</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1d4ed8" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --primary: #1d4ed8;
@@ -20,7 +17,7 @@
       --border: #d1d5db;
     }
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       margin: 0;
       background: var(--bg);
       color: var(--text);
@@ -283,7 +280,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
   <script type="module">
     import { initializeApp, getApps, initializeApp as initSecondary } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDNKiLRhbQpmu0n4rAVpvHXnOzDurEu6Dg",
@@ -325,11 +322,36 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const privateCard = document.getElementById("privateCard");
     const privateList = document.getElementById("privateList");
 
-    function withTimeout(promise, ms = 5000) {
+    function withTimeout(promise, ms = 2500) {
       return Promise.race([
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
       ]);
+    }
+
+    function applyRoleUI(email) {
+      document.getElementById("userInfo").textContent = `${email} • Role: ${activeRole.toUpperCase()}`;
+      const metaParts = [];
+      if (activeProfile.name) metaParts.push(activeProfile.name);
+      if (activeProfile.className) metaParts.push(`Class: ${activeProfile.className}`);
+      if (activeProfile.rollNumber) metaParts.push(`Roll: ${activeProfile.rollNumber}`);
+      if (activeProfile.subjectOrClass) metaParts.push(activeProfile.subjectOrClass);
+      document.getElementById("userMeta").textContent = metaParts.join(" • ");
+
+      const isStaff = activeRole === "principal" || activeRole === "teacher";
+      createTeacherCard.classList.toggle("hidden", activeRole !== "principal");
+      createStudentCard.classList.toggle("hidden", activeRole !== "teacher");
+      postCard.classList.toggle("hidden", !isStaff);
+
+      if (!isStaff) {
+        filterClass.classList.add("hidden");
+        filterClass.value = activeProfile.className || "";
+        privateCard.classList.remove("hidden");
+        if (auth.currentUser) listenPrivateRecords(auth.currentUser.uid);
+      } else {
+        filterClass.classList.remove("hidden");
+        privateCard.classList.add("hidden");
+      }
     }
 
     collectionSelect.onchange = () => {
@@ -356,7 +378,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         const cred = await withTimeout(signInWithEmailAndPassword(auth, email, password), 12000);
         let profileRole = email === "principal@hms.edu" ? "principal" : "student";
         try {
-          const snap = await withTimeout(getDoc(doc(db, "users", cred.user.uid)), 5000);
+          const snap = await withTimeout(getDoc(doc(db, "users", cred.user.uid)), 2500);
           if (snap.exists()) {
             activeProfile = snap.data();
             profileRole = String(activeProfile.role || profileRole).trim().toLowerCase();
@@ -488,7 +510,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
 
     function listenCollection(colName) {
       if (unsubscribeFeed) unsubscribeFeed();
-      const q = query(collection(db, colName), orderBy("createdAt", "desc"));
+      const q = query(collection(db, colName), orderBy("createdAt", "desc"), limit(30));
       unsubscribeFeed = onSnapshot(q, (snap) => {
         latestDocs = snap.docs.map(s => s.data());
         renderFeed();
@@ -516,53 +538,34 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     filterClass.oninput = renderFeed;
 
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        loginBox.classList.add("hidden");
-        loginBox.style.display = "none";
-        const email = (user.email || "").toLowerCase();
-        activeProfile = {};
-        activeRole = email === "principal@hms.edu" ? "principal" : "student";
-
-        try {
-          const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 5000);
-          if (snap.exists()) {
-            activeProfile = snap.data();
-            activeRole = String(activeProfile.role || activeRole).trim().toLowerCase();
-          }
-        } catch (_) {}
-
-        welcomeScreen.classList.add("hidden");
-        dashBox.classList.remove("hidden");
-
-        document.getElementById("userInfo").textContent = `${user.email} • Role: ${activeRole.toUpperCase()}`;
-        const metaParts = [];
-        if (activeProfile.name) metaParts.push(activeProfile.name);
-        if (activeProfile.className) metaParts.push(`Class: ${activeProfile.className}`);
-        if (activeProfile.rollNumber) metaParts.push(`Roll: ${activeProfile.rollNumber}`);
-        if (activeProfile.subjectOrClass) metaParts.push(activeProfile.subjectOrClass);
-        document.getElementById("userMeta").textContent = metaParts.join(" • ");
-
-        const isStaff = activeRole === "principal" || activeRole === "teacher";
-        createTeacherCard.classList.toggle("hidden", activeRole !== "principal");
-        createStudentCard.classList.toggle("hidden", activeRole !== "teacher");
-        postCard.classList.toggle("hidden", !isStaff);
-
-        if (!isStaff) {
-          filterClass.classList.add("hidden");
-          filterClass.value = activeProfile.className || "";
-          privateCard.classList.remove("hidden");
-          listenPrivateRecords(user.uid);
-        } else {
-          filterClass.classList.remove("hidden");
-          privateCard.classList.add("hidden");
-        }
-
-        listenCollection(viewCollection.value);
-      } else {
+      if (!user) {
         activeProfile = {};
         dashBox.classList.add("hidden");
         welcomeScreen.classList.remove("hidden");
+        return;
       }
+
+      loginBox.classList.add("hidden");
+      loginBox.style.display = "none";
+      welcomeScreen.classList.add("hidden");
+      dashBox.classList.remove("hidden");
+
+      const email = (user.email || "").toLowerCase();
+      activeProfile = {};
+      activeRole = email === "principal@hms.edu" ? "principal" : "student";
+      applyRoleUI(email);
+      listenCollection(viewCollection.value);
+
+      try {
+        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 2500);
+        if (snap.exists()) {
+          activeProfile = snap.data();
+          activeRole = String(activeProfile.role || activeRole).trim().toLowerCase();
+        }
+      } catch (_) {}
+
+      applyRoleUI(email);
+      renderFeed();
     });
   </script>
 </body>
