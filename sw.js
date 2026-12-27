@@ -1,8 +1,9 @@
-const CACHE_NAME = "hms-connect-v1";
+const CACHE_NAME = "hms-connect-v3";
 const ASSETS = [
   "/hms-connect/",
   "/hms-connect/index.html",
   "/hms-connect/manifest.json",
+  "/hms-connect/welcome-bg.png",
   "/hms-connect/icon-192.png",
   "/hms-connect/icon-512.png"
 ];
@@ -25,7 +26,16 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
