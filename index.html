@@ -528,4 +528,147 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
           rollNumber: payload.rollNumber || "",
           createdBy: auth.currentUser.email,
           createdAt: serverTimestamp()
-        
+        });
+        await signOut(secondaryAuth);
+        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${payload.email} (UID: ${cred.user.uid})`;
+      } catch (e) {
+        msgEl.textContent = e.message;
+      }
+    }
+
+    document.getElementById("createTeacherBtn").onclick = () => {
+      const name = document.getElementById("tName").value.trim();
+      const subjectOrClass = document.getElementById("tSubjectClass").value.trim();
+      const email = document.getElementById("tEmail").value.trim().toLowerCase();
+      const password = document.getElementById("tPassword").value;
+      const msg = document.getElementById("teacherMsg");
+      if (!name || !email || password.length < 6) {
+        msg.textContent = "Name, valid email aur kam se kam 6-character password daalein.";
+        return;
+      }
+      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg);
+    };
+
+    document.getElementById("createStudentBtn").onclick = () => {
+      const name = document.getElementById("sName").value.trim();
+      const className = document.getElementById("sClass").value.trim();
+      const rollNumber = document.getElementById("sRoll").value.trim();
+      const email = document.getElementById("sEmail").value.trim().toLowerCase();
+      const password = document.getElementById("sPassword").value;
+      const msg = document.getElementById("studentMsg");
+      if (!name || !className || !email || password.length < 6) {
+        msg.textContent = "Name, class, valid email aur kam se kam 6-character password daalein.";
+        return;
+      }
+      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg);
+    };
+
+    document.getElementById("publishBtn").onclick = async () => {
+      const colName = collectionSelect.value;
+      const title = document.getElementById("title").value.trim();
+      const details = document.getElementById("details").value.trim();
+      const cls = postClass.value.trim();
+      const studentUid = postStudentUid.value.trim();
+      const file = document.getElementById("fileInput").files[0];
+      const msg = document.getElementById("postMsg");
+
+      if (!title || !details) { msg.textContent = "Title aur details zaroori hain."; return; }
+      if (colName === "student_records" && !studentUid) { msg.textContent = "Student UID zaroori hai."; return; }
+      if (CLASS_LOCKED.includes(colName) && !cls) { msg.textContent = "Class (e.g. 8th) zaroori hai."; return; }
+
+      msg.textContent = "Publishing...";
+      const fileUrl = await uploadToCloudinary(file);
+      const docData = { title, details, fileUrl, postedBy: auth.currentUser.email, role: activeRole, createdAt: serverTimestamp() };
+      if (cls) docData.className = cls;
+      if (studentUid) docData.studentUid = studentUid;
+      await addDoc(collection(db, colName), docData);
+
+      document.getElementById("title").value = "";
+      document.getElementById("details").value = "";
+      document.getElementById("fileInput").value = "";
+      msg.textContent = `${colName} mein live update ho gaya!`;
+    };
+
+    function renderFeed() {
+      const isStaff = activeRole === "principal" || activeRole === "teacher";
+      const userClass = String(activeProfile.className || "").trim().toLowerCase();
+      const term = isStaff ? filterClass.value.trim().toLowerCase() : userClass;
+
+      const rows = latestDocs.filter(d => {
+        if (viewCollection.value === "Notices") return true;
+        const itemClass = String(d.className || "").trim().toLowerCase();
+        if (!isStaff) return userClass && itemClass === userClass;
+        return term ? itemClass.includes(term) : true;
+      });
+
+      feedList.innerHTML = rows.length
+        ? rows.map(d => `<div class="item"><strong>${d.title || "Update"}</strong>${d.className ? `<span class="badge">${d.className}</span>` : ""}<p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`).join("")
+        : "<p>Abhi koi record nahi hai.</p>";
+    }
+
+    function listenCollection(colName) {
+      if (unsubscribeFeed) unsubscribeFeed();
+      const q = query(collection(db, colName), orderBy("createdAt", "desc"), limit(30));
+      unsubscribeFeed = onSnapshot(q, (snap) => {
+        latestDocs = snap.docs.map(s => s.data());
+        renderFeed();
+      }, () => {
+        feedList.innerHTML = "<p>Updates load nahi ho sake.</p>";
+      });
+    }
+
+    function listenPrivateRecords(uid) {
+      if (unsubscribePrivate) unsubscribePrivate();
+      const q = query(collection(db, "student_records"), where("studentUid", "==", uid));
+      unsubscribePrivate = onSnapshot(q, (snap) => {
+        privateList.innerHTML = snap.empty
+          ? "<p>Abhi koi personal record nahi hai.</p>"
+          : snap.docs.map(s => {
+              const d = s.data();
+              return `<div class="item"><strong>${d.title || "Record"}</strong><p style="margin:6px 0;">${d.details || ""}</p>${d.fileUrl ? `<a href="${d.fileUrl}" target="_blank" rel="noopener">View Attachment</a>` : ""}</div>`;
+            }).join("");
+      }, () => {
+        privateList.innerHTML = "<p>Private records load nahi ho sake.</p>";
+      });
+    }
+
+    viewCollection.onchange = () => listenCollection(viewCollection.value);
+    filterClass.oninput = renderFeed;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        activeProfile = {};
+        dashBox.classList.add("hidden");
+        welcomeScreen.classList.remove("hidden");
+        return;
+      }
+
+      loginBox.classList.add("hidden");
+      loginBox.style.display = "none";
+      welcomeScreen.classList.add("hidden");
+      dashBox.classList.remove("hidden");
+
+      const email = (user.email || "").toLowerCase();
+      activeProfile = {};
+      activeRole = email === "principal@hms.edu" ? "principal" : "student";
+      applyRoleUI(email);
+      listenCollection(viewCollection.value);
+
+      try {
+        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 2500);
+        if (snap.exists()) {
+          activeProfile = snap.data();
+          activeRole = String(activeProfile.role || activeRole).trim().toLowerCase();
+        }
+      } catch (_) {}
+
+      applyRoleUI(email);
+      renderFeed();
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
