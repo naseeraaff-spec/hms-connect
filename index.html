@@ -16,6 +16,7 @@
       --muted: #4b5563;
       --border: #d1d5db;
       --hero-bg: url('./welcome-bg.png');
+      --app-bg-img: none;
     }
     body.theme-emerald {
       --primary: #047857;
@@ -44,7 +45,12 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: var(--app-bg-img);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
       color: var(--text);
     }
     .wrap { max-width: 860px; margin: 18px auto 40px; padding: 0 14px; }
@@ -65,11 +71,12 @@
     .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
     .hero p { margin: 0; font-size: 14px; color: #e5e7eb; }
     .card {
-      background: var(--card);
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(6px);
       border-radius: 14px;
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
       border: 1px solid var(--border);
     }
     .welcome-text {
@@ -295,10 +302,18 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         const bgUrl = (config && Object.prototype.hasOwnProperty.call(config, "bgUrl") ? config.bgUrl : localStorage.getItem("hms_bg_url")) || "";
         document.body.classList.remove(...THEME_CLASSES);
         if (theme !== "default") document.body.classList.add(theme);
+
         document.documentElement.style.setProperty(
           "--hero-bg",
           bgUrl ? `url("${bgUrl}")` : "url('./welcome-bg.png')"
         );
+        document.documentElement.style.setProperty(
+          "--app-bg-img",
+          bgUrl
+            ? `linear-gradient(180deg, rgba(15,23,42,.55) 0%, rgba(15,23,42,.72) 100%), url("${bgUrl}")`
+            : "none"
+        );
+
         localStorage.setItem("hms_theme", theme);
         if (bgUrl) localStorage.setItem("hms_bg_url", bgUrl);
         else localStorage.removeItem("hms_bg_url");
@@ -377,6 +392,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     let unsubscribePrivate = null;
     let unsubscribeAppearance = null;
     let latestDocs = [];
+    let authCheckToken = 0;
 
     const welcomeScreen = document.getElementById("welcomeScreen");
     const loginBox = document.getElementById("loginBox");
@@ -394,7 +410,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     const privateCard = document.getElementById("privateCard");
     const privateList = document.getElementById("privateList");
 
-    function withTimeout(promise, ms = 2500) {
+    function withTimeout(promise, ms = 6000) {
       return Promise.race([
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
@@ -408,7 +424,8 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, { method: "POST", body: fd });
       const data = await res.json();
-      return data.secure_url || "";
+      if (!data.secure_url) throw new Error(data.error?.message || "Cloudinary upload failed");
+      return data.secure_url;
     }
 
     function listenAppearance() {
@@ -423,49 +440,58 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       }, () => {});
     }
 
-    listenAppearance();
-
     document.getElementById("saveThemeBtn").onclick = async () => {
       if (activeRole !== "principal") return;
+      const btn = document.getElementById("saveThemeBtn");
       const theme = document.getElementById("themeSelect").value;
       const bgFile = document.getElementById("bgFileInput").files[0];
       let bgUrl = document.getElementById("bgUrlInput").value.trim();
       const msg = document.getElementById("themeMsg");
 
-      if (bgFile) {
-        msg.textContent = "Background photo upload ho raha hai...";
-        const uploaded = await uploadToCloudinary(bgFile);
-        if (uploaded) {
-          bgUrl = uploaded;
-          document.getElementById("bgUrlInput").value = uploaded;
+      btn.disabled = true;
+      try {
+        if (bgFile) {
+          msg.textContent = "Background photo upload ho raha hai...";
+          bgUrl = await uploadToCloudinary(bgFile);
+          document.getElementById("bgUrlInput").value = bgUrl;
           document.getElementById("bgFileInput").value = "";
         }
+
+        msg.textContent = "Saving for all users...";
+        await withTimeout(setDoc(doc(db, "settings", "appearance"), {
+          theme,
+          bgUrl,
+          updatedBy: auth.currentUser?.email || "",
+          updatedAt: serverTimestamp()
+        }, { merge: true }), 8000);
+
+        window.__hmsApplyAppearance({ theme, bgUrl });
+        msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
+      } catch (e) {
+        window.__hmsApplyAppearance({ theme, bgUrl });
+        msg.textContent = `Firestore save error (${e.message}). Local preview apply ho gaya; Firestore rules check karein.`;
+      } finally {
+        btn.disabled = false;
       }
-
-      msg.textContent = "Saving for all users...";
-      await setDoc(doc(db, "settings", "appearance"), {
-        theme,
-        bgUrl,
-        updatedBy: auth.currentUser?.email || "",
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      window.__hmsApplyAppearance({ theme, bgUrl });
-      msg.textContent = "Theme aur background sabhi users ke liye save ho gaya!";
     };
 
     document.getElementById("resetThemeBtn").onclick = async () => {
       if (activeRole !== "principal") return;
+      const msg = document.getElementById("themeMsg");
       document.getElementById("bgFileInput").value = "";
-      await setDoc(doc(db, "settings", "appearance"), {
-        theme: "default",
-        bgUrl: "",
-        updatedBy: auth.currentUser?.email || "",
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
-      document.getElementById("themeMsg").textContent = "Default theme wapas set ho gaya.";
+      try {
+        await withTimeout(setDoc(doc(db, "settings", "appearance"), {
+          theme: "default",
+          bgUrl: "",
+          updatedBy: auth.currentUser?.email || "",
+          updatedAt: serverTimestamp()
+        }, { merge: true }), 8000);
+        window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
+        msg.textContent = "Default theme wapas set ho gaya.";
+      } catch (e) {
+        window.__hmsApplyAppearance({ theme: "default", bgUrl: "" });
+        msg.textContent = `Local reset ho gaya (${e.message}).`;
+      }
     };
 
     function applyRoleUI(email) {
@@ -506,7 +532,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       const password = document.getElementById("password").value;
       const msg = document.getElementById("authMsg");
       const btn = document.getElementById("loginBtn");
-      const selectedRole = window.__hmsSelectedRole || "student";
 
       if (!email || !password) {
         msg.textContent = "Email aur password dono daalein.";
@@ -516,22 +541,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       btn.disabled = true;
       msg.textContent = "Signing in...";
       try {
-        const cred = await withTimeout(signInWithEmailAndPassword(auth, email, password), 12000);
-        let profileRole = email === "principal@hms.edu" ? "principal" : "student";
-        try {
-          const snap = await withTimeout(getDoc(doc(db, "users", cred.user.uid)), 2500);
-          if (snap.exists()) {
-            activeProfile = snap.data();
-            profileRole = String(activeProfile.role || profileRole).trim().toLowerCase();
-          }
-        } catch (_) {}
-
-        if (profileRole !== selectedRole) {
-          await signOut(auth);
-          msg.textContent = `Yeh account "${profileRole.toUpperCase()}" ke liye hai. Sahi login button chunein.`;
-          return;
-        }
-        activeRole = profileRole;
+        await withTimeout(signInWithEmailAndPassword(auth, email, password), 12000);
         msg.textContent = "";
       } catch (e) {
         msg.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Login failed");
@@ -669,7 +679,9 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
     filterClass.oninput = renderFeed;
 
     onAuthStateChanged(auth, async (user) => {
+      const token = ++authCheckToken;
       if (!user) {
+        if (unsubscribeAppearance) { unsubscribeAppearance(); unsubscribeAppearance = null; }
         activeProfile = {};
         activeRole = "student";
         appearanceCard.classList.add("hidden");
@@ -678,27 +690,30 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         return;
       }
 
+      const email = (user.email || "").toLowerCase();
+      let profileRole = email === "principal@hms.edu" ? "principal" : "student";
+      activeProfile = {};
+
+      try {
+        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 6000);
+        if (token !== authCheckToken) return;
+        if (snap.exists()) {
+          activeProfile = snap.data();
+          profileRole = String(activeProfile.role || profileRole).trim().toLowerCase();
+        }
+      } catch (_) {}
+
+      if (token !== authCheckToken) return;
+      activeRole = profileRole;
+
       loginBox.classList.add("hidden");
       loginBox.style.display = "none";
       welcomeScreen.classList.add("hidden");
       dashBox.classList.remove("hidden");
 
-      const email = (user.email || "").toLowerCase();
-      activeProfile = {};
-      activeRole = email === "principal@hms.edu" ? "principal" : "student";
+      listenAppearance();
       applyRoleUI(email);
       listenCollection(viewCollection.value);
-
-      try {
-        const snap = await withTimeout(getDoc(doc(db, "users", user.uid)), 2500);
-        if (snap.exists()) {
-          activeProfile = snap.data();
-          activeRole = String(activeProfile.role || activeRole).trim().toLowerCase();
-        }
-      } catch (_) {}
-
-      applyRoleUI(email);
-      renderFeed();
     });
 
     if ("serviceWorker" in navigator) {
