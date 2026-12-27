@@ -120,6 +120,7 @@
     button.primary { background: var(--primary); color: #fff; border: none; font-weight: 700; cursor: pointer; }
     button.secondary { background: #374151; color: #fff; border: none; font-weight: 600; cursor: pointer; }
     button.ghost { background: rgba(148,163,184,.16); color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > * { flex: 1 1 200px; }
     .item {
@@ -440,7 +441,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       }, () => {});
     }
 
-    // Start listening immediately so even welcome screen stays synced
     listenAppearance();
 
     async function fetchUserProfile(user) {
@@ -449,7 +449,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         return { profile: { email, role: "principal" }, role: "principal" };
       }
 
-      // 1) Primary lookup by Auth UID
       const uidSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), 6000);
       if (uidSnap.exists()) {
         const data = uidSnap.data() || {};
@@ -459,7 +458,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         };
       }
 
-      // 2) Fallback lookup by email if doc ID was created manually
       const emailQ = query(collection(db, "users"), where("email", "==", email), limit(1));
       const emailSnap = await withTimeout(getDocs(emailQ), 6000);
       if (!emailSnap.empty) {
@@ -592,28 +590,47 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       loginBox.style.display = "none";
     };
 
-    async function createManagedUser(payload, msgEl) {
+    async function createManagedUser(payload, msgEl, btnEl) {
+      if (btnEl) btnEl.disabled = true;
       msgEl.textContent = "Creating account...";
+      const cleanEmail = payload.email.trim().toLowerCase();
+
       try {
-        const cred = await createUserWithEmailAndPassword(secondaryAuth, payload.email, payload.password);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          name: payload.name,
-          email: payload.email,
-          role: payload.role,
-          className: payload.className || "",
-          subjectOrClass: payload.subjectOrClass || "",
-          rollNumber: payload.rollNumber || "",
-          createdBy: auth.currentUser.email,
-          createdAt: serverTimestamp()
-        });
-        await signOut(secondaryAuth);
-        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${payload.email} (UID: ${cred.user.uid})`;
+        const cred = await withTimeout(
+          createUserWithEmailAndPassword(secondaryAuth, cleanEmail, payload.password),
+          12000
+        );
+
+        await withTimeout(
+          setDoc(doc(db, "users", cred.user.uid), {
+            name: payload.name,
+            email: cleanEmail,
+            role: payload.role,
+            className: payload.className || "",
+            subjectOrClass: payload.subjectOrClass || "",
+            rollNumber: payload.rollNumber || "",
+            createdBy: auth.currentUser?.email || "",
+            createdAt: serverTimestamp()
+          }),
+          10000
+        );
+
+        await signOut(secondaryAuth).catch(() => {});
+        msgEl.textContent = `${payload.role.toUpperCase()} account ban gaya: ${cleanEmail} (UID: ${cred.user.uid})`;
       } catch (e) {
-        msgEl.textContent = e.message;
+        await signOut(secondaryAuth).catch(() => {});
+        if (e.code === "auth/email-already-in-use") {
+          msgEl.textContent = `Yeh email (${cleanEmail}) pehle se Auth mein hai. Firestore users mein UID check karein ya naya email use karein.`;
+        } else {
+          msgEl.textContent = e.code ? `${e.code}: ${e.message}` : (e.message || "Account create nahi ho saka.");
+        }
+      } finally {
+        if (btnEl) btnEl.disabled = false;
       }
     }
 
     document.getElementById("createTeacherBtn").onclick = () => {
+      const btn = document.getElementById("createTeacherBtn");
       const name = document.getElementById("tName").value.trim();
       const subjectOrClass = document.getElementById("tSubjectClass").value.trim();
       const email = document.getElementById("tEmail").value.trim().toLowerCase();
@@ -623,10 +640,11 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msg.textContent = "Name, valid email aur kam se kam 6-character password daalein.";
         return;
       }
-      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg);
+      createManagedUser({ name, subjectOrClass, email, password, role: "teacher" }, msg, btn);
     };
 
     document.getElementById("createStudentBtn").onclick = () => {
+      const btn = document.getElementById("createStudentBtn");
       const name = document.getElementById("sName").value.trim();
       const className = document.getElementById("sClass").value.trim();
       const rollNumber = document.getElementById("sRoll").value.trim();
@@ -637,7 +655,7 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
         msg.textContent = "Name, class, valid email aur kam se kam 6-character password daalein.";
         return;
       }
-      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg);
+      createManagedUser({ name, className, rollNumber, email, password, role: "student" }, msg, btn);
     };
 
     document.getElementById("publishBtn").onclick = async () => {
@@ -727,7 +745,6 @@ Welcome to HMS Connect — our official Student &amp; Parent Portal built to kee
       const selectedRole = window.__hmsSelectedRole;
       const msgEl = document.getElementById("authMsg");
 
-      // Open dashboard immediately for snappy UX
       loginBox.classList.add("hidden");
       loginBox.style.display = "none";
       welcomeScreen.classList.add("hidden");
